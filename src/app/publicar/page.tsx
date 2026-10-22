@@ -1,5 +1,13 @@
-// Publicar — placeholder F0
-export default function PublicarPage() {
+import { redirect } from "next/navigation";
+import { createClient } from "@/lib/supabase/server";
+
+// Publicar requiere sesión activa
+export default async function PublicarPage() {
+  const supabase = await createClient();
+  const { data: { user } } = await supabase.auth.getUser();
+
+  if (!user) redirect("/login");
+
   return (
     <div className="flex flex-col items-center justify-center gap-4 px-6 py-24 text-center">
       <div className="flex h-16 w-16 items-center justify-center rounded-full bg-card-2">

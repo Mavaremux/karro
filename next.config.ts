@@ -3,8 +3,7 @@ import type { NextConfig } from "next";
 const cloudName = process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME;
 
 const nextConfig: NextConfig = {
-  cacheComponents: true,
-  partialPrefetching: true,
+  // cacheComponents y partialPrefetching desactivados: incompatibles con route segment config
   turbopack: {
     rules: {
       "*.css": {
