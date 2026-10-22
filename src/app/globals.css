@@ -1,0 +1,17 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #0b0b0c;        /* fondo */
+  --color-card: #16171a;       /* tarjetas */
+  --color-card-2: #1f2125;     /* inputs, hover */
+  --color-line: #2b2e33;       /* bordes */
+  --color-brand: #ff6a00;      /* naranja principal */
+  --color-brand-hover: #ff8126;
+  --color-fg: #eaecef;         /* texto principal */
+  --color-mute: #8b929c;       /* texto secundario */
+  --color-good: #2ebd85;
+  --color-bad: #f6465d;
+  --font-sans: "Inter", system-ui, sans-serif;
+}
+
+body { background: var(--color-ink); color: var(--color-fg); }
