@@ -1,24 +1,39 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { Wizard } from "@/components/publicar/Wizard";
+import type { Metadata } from "next";
 
-// Publicar requiere sesión activa
+export const metadata: Metadata = {
+  title: "Publicar auto | KARRO",
+  description: "Publica tu vehículo en venta en menos de 60 segundos.",
+};
+
 export default async function PublicarPage() {
   const supabase = await createClient();
-  const { data: { user } } = await supabase.auth.getUser();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
 
-  if (!user) redirect("/login");
+  if (!user) {
+    redirect("/login");
+  }
+
+  // Obtenemos el perfil para prellenar WhatsApp si ya lo tiene guardado
+  const { data: perfil } = await supabase
+    .from("perfiles")
+    .select("whatsapp")
+    .eq("id", user.id)
+    .single();
 
   return (
-    <div className="flex flex-col items-center justify-center gap-4 px-6 py-24 text-center">
-      <div className="flex h-16 w-16 items-center justify-center rounded-full bg-card-2">
-        <span className="text-3xl">📸</span>
+    <div className="flex flex-col">
+      <div className="border-b border-line bg-card px-4 py-3">
+        <h1 className="text-lg font-bold text-fg">Publicar auto</h1>
+        <p className="text-xs text-mute">
+          Completa los datos en 3 pasos rápidos
+        </p>
       </div>
-      <h1 className="text-2xl font-bold text-fg">Publicar auto</h1>
-      <p className="text-sm text-mute">
-        Publica tu auto en menos de 60 segundos.
-        <br />
-        Próximamente en la Fase 2.
-      </p>
+      <Wizard initialWhatsapp={perfil?.whatsapp || ""} userId={user.id} />
     </div>
   );
 }
