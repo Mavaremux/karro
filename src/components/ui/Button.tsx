@@ -41,9 +41,9 @@ export function Button({
       {...props}
     >
       {isLoading ? (
-        <span className="flex items-center gap-2">
-          <span className="h-4 w-4 animate-spin rounded-full border-2 border-current border-t-transparent" />
-          <span>Cargando…</span>
+        <span className="flex items-center gap-2 animate-pulse">
+          <span className="h-2 w-2 rounded-full bg-current" />
+          <span>Procesando…</span>
         </span>
       ) : (
         children

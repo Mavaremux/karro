@@ -20,7 +20,8 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
           id={id}
           ref={ref}
           className={cn(
-            "min-h-[44px] w-full rounded-xl border border-line bg-card-2 px-3.5 text-sm text-fg placeholder:text-mute/60",
+            // text-base en móvil previene el zoom forzado en iOS Safari; sm:text-sm en pantallas mayores
+            "min-h-[44px] w-full rounded-xl border border-line bg-card-2 px-3.5 text-base sm:text-sm text-fg placeholder:text-mute/60",
             "focus:border-brand focus:outline-none transition-colors",
             error && "border-bad focus:border-bad",
             className

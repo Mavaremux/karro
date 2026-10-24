@@ -27,9 +27,10 @@ export function Paso3Contacto({
           id="whatsapp"
           label="Número de WhatsApp *"
           type="tel"
+          inputMode="tel"
           placeholder="Ej: +58 412 1234567"
           value={whatsapp}
-          hint="Los interesados se comunicarán directamente contigo por este número."
+          hint="Los compradores te contactarán directamente a este número."
           onChange={(e) => onChange({ whatsapp: e.target.value })}
         />
       </div>
@@ -45,10 +46,10 @@ export function Paso3Contacto({
           id="descripcion"
           rows={4}
           maxLength={500}
-          placeholder="Detalles sobre el mantenimiento, papeles al día, aire acondicionado, etc."
+          placeholder="Mantenimiento al día, cauchos nuevos, aire acondicionado, detalles…"
           value={descripcion}
           onChange={(e) => onChange({ descripcion: e.target.value })}
-          className="w-full resize-none rounded-xl border border-line bg-card-2 p-3.5 text-sm text-fg placeholder:text-mute/60 focus:border-brand focus:outline-none"
+          className="w-full resize-none rounded-xl border border-line bg-card-2 p-3.5 text-base sm:text-sm text-fg placeholder:text-mute/60 focus:border-brand focus:outline-none"
         />
         <div className="text-right text-[11px] text-mute">
           {descripcion.length}/500

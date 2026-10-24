@@ -18,12 +18,12 @@ export default async function PublicarPage() {
     redirect("/login");
   }
 
-  // Obtenemos el perfil para prellenar WhatsApp si ya lo tiene guardado
+  // Pre-cargar WhatsApp del perfil si el usuario ya lo configuró previamente
   const { data: perfil } = await supabase
     .from("perfiles")
     .select("whatsapp")
     .eq("id", user.id)
-    .single();
+    .maybeSingle();
 
   return (
     <div className="flex flex-col">
@@ -33,7 +33,7 @@ export default async function PublicarPage() {
           Completa los datos en 3 pasos rápidos
         </p>
       </div>
-      <Wizard initialWhatsapp={perfil?.whatsapp || ""} userId={user.id} />
+      <Wizard initialWhatsapp={perfil?.whatsapp || ""} />
     </div>
   );
 }

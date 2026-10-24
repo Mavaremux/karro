@@ -27,7 +27,8 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             id={id}
             ref={ref}
             className={cn(
-              "min-h-[44px] w-full appearance-none rounded-xl border border-line bg-card-2 px-3.5 pr-8 text-sm text-fg",
+              // text-base en móvil para prevenir zoom en iOS
+              "min-h-[44px] w-full appearance-none rounded-xl border border-line bg-card-2 px-3.5 pr-8 text-base sm:text-sm text-fg",
               "focus:border-brand focus:outline-none transition-colors cursor-pointer",
               error && "border-bad focus:border-bad",
               className
@@ -49,7 +50,6 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
               );
             })}
           </select>
-          {/* Chevron indicator */}
           <div className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-mute">
             <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
               <path d="M2.5 4.5L6 8L9.5 4.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />

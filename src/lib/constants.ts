@@ -31,6 +31,6 @@ export const COMBUSTIBLES = [
   { value: "gas", label: "Gas" },
 ] as const;
 
-/** Año mínimo y máximo para el formulario */
-export const ANIO_MIN = 1990;
+/** Rango exacto de schema.sql: anio between 1950 and 2100 */
+export const ANIO_MIN = 1950;
 export const ANIO_MAX = new Date().getFullYear() + 1;

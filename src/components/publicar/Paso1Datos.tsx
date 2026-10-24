@@ -22,7 +22,7 @@ interface Paso1Props {
 }
 
 export function Paso1Datos({ datos, onChange, onSiguiente }: Paso1Props) {
-  // Generar lista de años descendente
+  // Lista de años disponibles desde el máximo hacia atrás hasta 1950
   const anios = Array.from(
     { length: ANIO_MAX - ANIO_MIN + 1 },
     (_, i) => ANIO_MAX - i
@@ -31,7 +31,7 @@ export function Paso1Datos({ datos, onChange, onSiguiente }: Paso1Props) {
   const valido =
     Boolean(datos.marca) &&
     Boolean(datos.modelo?.trim()) &&
-    Boolean(datos.anio) &&
+    Boolean(datos.anio && datos.anio >= 1950 && datos.anio <= 2100) &&
     Boolean(datos.precio_usd && datos.precio_usd > 0) &&
     Boolean(datos.ciudad);
 
@@ -72,6 +72,7 @@ export function Paso1Datos({ datos, onChange, onSiguiente }: Paso1Props) {
           id="precio"
           label="Precio (USD) *"
           type="number"
+          inputMode="numeric"
           min="1"
           placeholder="Ej: 6500"
           value={datos.precio_usd || ""}
@@ -89,6 +90,7 @@ export function Paso1Datos({ datos, onChange, onSiguiente }: Paso1Props) {
           id="km"
           label="Kilometraje"
           type="number"
+          inputMode="numeric"
           min="0"
           placeholder="Ej: 85000"
           value={datos.km !== undefined ? datos.km : ""}

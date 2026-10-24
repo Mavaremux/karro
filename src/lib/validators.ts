@@ -1,14 +1,37 @@
 import { z } from "zod";
 
-/** Esquema zod para validar el formulario de publicación completo */
+/**
+ * Validador estricto para URLs de Cloudinary:
+ * - Debe ser HTTPS
+ * - Hostname obligatorio: res.cloudinary.com
+ */
+const cloudinaryUrlSchema = z
+  .string()
+  .url("URL de imagen inválida")
+  .refine(
+    (url) => {
+      try {
+        const parsed = new URL(url);
+        return (
+          parsed.protocol === "https:" &&
+          parsed.hostname === "res.cloudinary.com"
+        );
+      } catch {
+        return false;
+      }
+    },
+    { message: "La imagen debe estar alojada en Cloudinary (HTTPS)" }
+  );
+
+/** Esquema zod para validar el formulario completo de publicación */
 export const vehiculoSchema = z.object({
   marca: z.string().min(1, "Selecciona una marca"),
   modelo: z.string().min(1, "Escribe el modelo").max(60),
   anio: z
     .number({ error: "Año inválido" })
     .int()
-    .min(1990, "Año mínimo 1990")
-    .max(new Date().getFullYear() + 1, "Año inválido"),
+    .min(1950, "Año mínimo permitido: 1950")
+    .max(2100, "Año máximo permitido: 2100"),
   precio_usd: z
     .number({ error: "Precio inválido" })
     .int()
@@ -23,10 +46,11 @@ export const vehiculoSchema = z.object({
   whatsapp: z
     .string()
     .min(7, "WhatsApp inválido")
-    .regex(/^\+?[\d\s\-()]+$/, "Solo números y +"),
+    .regex(/^\+?[\d\s\-()]+$/, "Formato de WhatsApp no válido"),
   imagenes: z
-    .array(z.string().url())
-    .min(1, "Agrega al menos una foto"),
+    .array(cloudinaryUrlSchema)
+    .min(1, "Agrega al menos una foto")
+    .max(8, "Máximo 8 fotos permitidas"),
 });
 
 export type VehiculoForm = z.infer<typeof vehiculoSchema>;

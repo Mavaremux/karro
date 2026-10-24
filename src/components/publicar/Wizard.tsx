@@ -1,28 +1,28 @@
 "use client";
 
 import { useState } from "react";
-import { useRouter } from "next/navigation";
-import { Check } from "lucide-react";
+import Link from "next/link";
+import { Check, CheckCircle2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { vehiculoSchema } from "@/lib/validators";
 import { Paso1Datos, type DatosVehiculoPaso1 } from "./Paso1Datos";
 import { Paso2Fotos } from "./Paso2Fotos";
 import { Paso3Contacto } from "./Paso3Contacto";
+import { Button } from "@/components/ui/Button";
 
 interface WizardProps {
   initialWhatsapp?: string;
-  userId: string;
 }
 
-export function Wizard({ initialWhatsapp = "", userId }: WizardProps) {
-  const router = useRouter();
+export function Wizard({ initialWhatsapp = "" }: WizardProps) {
   const supabase = createClient();
 
   const [paso, setPaso] = useState<1 | 2 | 3>(1);
   const [cargando, setCargando] = useState(false);
+  const [publicadoExito, setPublicadoExito] = useState(false);
   const [errorGlobal, setErrorGlobal] = useState<string | null>(null);
 
-  // Estado único y centralizado según regla de la sección 4
+  // Estado único y centralizado según regla de la sección 4 de contexto.md
   const [formulario, setFormulario] = useState<{
     datos: Partial<DatosVehiculoPaso1>;
     imagenes: string[];
@@ -36,11 +36,12 @@ export function Wizard({ initialWhatsapp = "", userId }: WizardProps) {
   });
 
   async function handlePublicar() {
+    if (cargando) return; // Protección estricta contra doble envío
     setErrorGlobal(null);
     setCargando(true);
 
     try {
-      // 1. Validar esquema completo con Zod (sección 8)
+      // 1. Validar esquema completo con Zod en cliente
       const payloadValidado = vehiculoSchema.parse({
         marca: formulario.datos.marca,
         modelo: formulario.datos.modelo,
@@ -55,9 +56,10 @@ export function Wizard({ initialWhatsapp = "", userId }: WizardProps) {
         imagenes: formulario.imagenes,
       });
 
-      // 2. Insertar en la tabla vehiculos de Supabase
+      // 2. Insertar en Supabase.
+      // SEGURIDAD: user_id NUNCA se envía desde el cliente.
+      // La columna tiene default auth.uid() y las políticas RLS lo imponen.
       const { error } = await supabase.from("vehiculos").insert({
-        user_id: userId,
         marca: payloadValidado.marca,
         modelo: payloadValidado.modelo,
         anio: payloadValidado.anio,
@@ -73,17 +75,48 @@ export function Wizard({ initialWhatsapp = "", userId }: WizardProps) {
       });
 
       if (error) {
-        throw new Error(error.message);
+        throw new Error("No se pudo registrar el vehículo. Por favor, intenta de nuevo.");
       }
 
-      // Redirigir a la vista de Mis Autos tras éxito
-      router.push("/mis-autos");
-      router.refresh();
+      setPublicadoExito(true);
     } catch (err: unknown) {
-      const mensaje = err instanceof Error ? err.message : "Error al registrar el auto";
+      const mensaje =
+        err instanceof Error
+          ? err.message
+          : "Ocurrió un error inesperado al publicar. Por favor, reintenta.";
       setErrorGlobal(mensaje);
+    } finally {
       setCargando(false);
     }
+  }
+
+  // Pantalla de éxito tras publicar
+  if (publicadoExito) {
+    return (
+      <div className="mx-auto w-full max-w-lg px-4 py-16 text-center">
+        <div className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-line bg-card p-8">
+          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-good/10 text-good">
+            <CheckCircle2 size={36} strokeWidth={2.5} />
+          </div>
+          <h2 className="text-xl font-bold text-fg">¡Auto publicado con éxito!</h2>
+          <p className="text-sm text-mute">
+            Tu publicación ya está activa en KARRO. Los compradores podrán contactarte directamente por WhatsApp.
+          </p>
+          <div className="mt-4 flex w-full flex-col gap-3">
+            <Link href="/mis-autos" className="w-full">
+              <Button size="lg" className="w-full">
+                Ver en Mis autos
+              </Button>
+            </Link>
+            <Link href="/" className="w-full">
+              <Button variant="secondary" size="lg" className="w-full">
+                Ir al inicio
+              </Button>
+            </Link>
+          </div>
+        </div>
+      </div>
+    );
   }
 
   return (
@@ -138,7 +171,7 @@ export function Wizard({ initialWhatsapp = "", userId }: WizardProps) {
         </div>
       )}
 
-      {/* Renderizado de pasos */}
+      {/* Contenedor del paso activo */}
       <div className="rounded-2xl border border-line bg-card p-4 sm:p-6 shadow-sm">
         {paso === 1 && (
           <Paso1Datos
@@ -155,7 +188,7 @@ export function Wizard({ initialWhatsapp = "", userId }: WizardProps) {
 
         {paso === 2 && (
           <Paso2Fotos
-            imagenes={formulario.imagenes}
+            imagenesSubidas={formulario.imagenes}
             onChange={(nuevasFotos) =>
               setFormulario((prev) => ({
                 ...prev,
