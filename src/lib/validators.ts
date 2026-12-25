@@ -23,6 +23,16 @@ const cloudinaryUrlSchema = z
     { message: "La imagen debe estar alojada en Cloudinary (HTTPS)" }
   );
 
+/** Deja el número como lo exige wa.me: "0424 1234567" -> "584241234567" */
+export function normalizarWhatsApp(valor: string): string {
+  let d = valor.replace(/\D/g, "");
+  if (d.startsWith("00")) d = d.slice(2);
+  if (d.startsWith("580")) d = `58${d.slice(3)}`;
+  if (/^0\d{10}$/.test(d)) return `58${d.slice(1)}`;
+  if (/^4\d{9}$/.test(d)) return `58${d}`;
+  return d;
+}
+
 /** Esquema zod para validar el formulario completo de publicación */
 export const vehiculoSchema = z.object({
   marca: z.string().min(1, "Selecciona una marca"),
@@ -45,8 +55,9 @@ export const vehiculoSchema = z.object({
   descripcion: z.string().max(500).optional(),
   whatsapp: z
     .string()
-    .min(7, "WhatsApp inválido")
-    .regex(/^\+?[\d\s\-()]+$/, "Formato de WhatsApp no válido"),
+    .regex(/^\+?[\d\s\-()]+$/, "Usa solo números en el WhatsApp")
+    .transform(normalizarWhatsApp)
+    .pipe(z.string().regex(/^[1-9]\d{9,14}$/, "Escribe el WhatsApp completo: 0424 1234567")),
   imagenes: z
     .array(cloudinaryUrlSchema)
     .min(1, "Agrega al menos una foto")

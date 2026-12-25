@@ -1,5 +1,8 @@
 # KARRO: contexto del proyecto (léelo completo antes de escribir código)
 
+> Precedencia: Código real y seguridad > `superpowers` > `founder-construct-engine` > `frontend-design` > `contexto.md`.
+> Regla de cierre: Ninguna fase (F0–F7) se marca como completada con mocks, sin validar auth/RLS ni sin prueba en viewport móvil (375px).
+
 ## 1. Visión y filosofía del MVP
 KARRO es un marketplace automotriz para Venezuela: rápido, interactivo y directo.
 - **Objetivo:** que cualquier persona pueda publicar, eliminar, ver, comparar y elegir vehículos sin fricción, desde el celular.
@@ -17,6 +20,7 @@ KARRO es un marketplace automotriz para Venezuela: rápido, interactivo y direct
 - **Vercel**: despliegue.
 - Librerías extra permitidas: `zod`, `browser-image-compression`, `lucide-react`. Cualquier otra, preguntar antes.
 - **Prohibido en el MVP:** ORMs (Prisma/Drizzle), Redux/Zustand, Docker, panel de admin, chat interno, pagos, tests extensos.
+- **Higiene de migración:** verificar que no queden residuos de iteraciones anteriores (MongoDB, Railway, variables huérfanas o endpoints sin uso) antes de cerrar el MVP.
 
 ## 3. Identidad visual (estilo Binance: oscuro, denso, números protagonistas)
 - Mobile-first: diseñar para 375px y escalar. Botones y áreas táctiles de mínimo 44px.
@@ -61,9 +65,9 @@ Uso: `bg-ink`, `bg-card`, `border-line`, `bg-brand`, `text-fg`, `text-mute`, `te
 5. **Mis autos:** lista propia con botón eliminar (confirmación simple) y marcar como vendido.
 
 ## 5. Estructura de carpetas
-```
+```text
 karro/
-├─ CLAUDE.md                  # una línea: @contexto.md
+├─ CLAUDE.md                  # @contexto.md + orden de skills + regla anti-mocks
 ├─ contexto.md                # este archivo
 ├─ .env.example
 ├─ .env.local                 # NO se sube a git
@@ -157,9 +161,10 @@ create policy "vehiculos: borrar propio" on public.vehiculos for delete to authe
 ```
 - Borrado: se elimina la fila. Las imágenes huérfanas en Cloudinary se limpian más adelante (no es prioridad del MVP).
 - Las consultas usan el cliente de Supabase directamente; la seguridad la imponen las políticas RLS, no el código del cliente.
+- Estados del MVP: `vehiculos.estado` usa `activo` y `vendido` de forma intencional (no exigir `borrador` ni `pausado` en el MVP).
 
 ## 7. Variables de entorno (`.env.example`)
-```
+```text
 NEXT_PUBLIC_SUPABASE_URL=
 NEXT_PUBLIC_SUPABASE_ANON_KEY=
 NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME=
@@ -175,20 +180,21 @@ Nunca usar la `service_role` key en el cliente ni subirla al repositorio.
   ```
   Pedir transformaciones en la URL (`/upload/f_auto,q_auto,w_800/...`) para tarjetas y `w_1600` para la galería.
 - **Subida a Cloudinary:** `fetch` directo a `https://api.cloudinary.com/v1_1/<cloud>/image/upload` con `FormData` (`file`, `upload_preset`). Nada de pasar archivos por el servidor de Next.
+- **Invariantes de upload/media:** validar MIME y tamaño en el cliente antes de subir, restringir carpeta/tamaño/formatos en el `upload_preset` de Cloudinary y validar URLs de `imagenes` antes de persistir.
 - **Validación:** esquemas `zod` en `lib/validators.ts`, reutilizados en el wizard.
 - **Simplicidad:** componentes pequeños y modulares, sin abstracciones prematuras. Si hay una forma más simple con herramientas nativas de Supabase o Tailwind, usar esa.
 - Nombres de tablas, columnas y textos de interfaz en español; nombres de componentes y funciones en español o inglés, pero consistentes.
 - Antes de cada fase: explicar en 3 líneas lo que se va a hacer. Después: probar en viewport móvil y hacer commit.
 
 ## 9. Plan de fases (marcar al terminar cada una)
-- [ ] **F0.** Proyecto base: tokens, fuente, layout, BottomNav, deploy vacío en Vercel.
-- [ ] **F1.** Supabase: ejecutar `schema.sql`, clientes (`client.ts`, `server.ts`), `proxy.ts`, login con magic link o Google.
-- [ ] **F2.** Publicar: wizard de 3 pasos, compresión y subida a Cloudinary, inserción en `vehiculos`.
-- [ ] **F3.** Explorar: grilla, filtros en URL, skeletons, "cargar más".
-- [ ] **F4.** Ficha del vehículo con galería y botón de WhatsApp.
-- [ ] **F5.** Comparador de hasta 3 autos.
-- [ ] **F6.** Mis autos: eliminar y marcar como vendido, insignia de concesionario.
-- [ ] **F7.** Pulido: estados vacíos, errores, metadatos y Open Graph para compartir por WhatsApp, 10 a 15 autos reales de prueba.
+- [ ] **F0.** Proyecto base: tokens, fuente, layout, BottomNav, deploy vacío en Vercel. *(Cierre: 375px OK + commit)*
+- [ ] **F1.** Supabase: ejecutar `schema.sql`, clientes (`client.ts`, `server.ts`), `proxy.ts`, login con magic link o Google. *(Cierre: sesión real + RLS anónimo vs. autenticado + commit)*
+- [ ] **F2.** Publicar: wizard de 3 pasos, compresión y subida a Cloudinary, inserción en `vehiculos`. *(Cierre: alta real en BD + validaciones MIME/tamaño + commit)*
+- [ ] **F3.** Explorar: grilla, filtros en URL, skeletons, "cargar más". *(Cierre: sin mocks + 375px OK + commit)*
+- [ ] **F4.** Ficha del vehículo con galería y botón de WhatsApp. *(Cierre: datos reales + 375px OK + commit)*
+- [ ] **F5.** Comparador de hasta 3 autos. *(Cierre: sync URL/localStorage + 375px OK + commit)*
+- [ ] **F6.** Mis autos: eliminar y marcar como vendido, insignia de concesionario. *(Cierre: ownership/RLS verificado + 375px OK + commit)*
+- [ ] **F7.** Pulido: estados vacíos, errores, metadatos y Open Graph para compartir por WhatsApp, 10 a 15 autos reales de prueba, sin residuos de stacks previos.
 
 ## 10. Fuera del MVP (no implementar aunque parezca fácil)
 Anuncios pagos, suscripciones de concesionarios, comparador por confiabilidad/repuestos, servicios financieros, chat interno, notificaciones, panel de admin, favoritos, reseñas.

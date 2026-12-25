@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useCallback } from "react";
 import Image from "next/image";
 import { Camera, X, RotateCcw, AlertCircle } from "lucide-react";
 import { subirImagen } from "@/lib/cloudinary";
@@ -47,11 +47,6 @@ export function Paso2Fotos({
   const [errorGlobal, setErrorGlobal] = useState<string | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const mountedRef = useRef(true);
-  const fotosRef = useRef(fotos);
-
-  useEffect(() => {
-    fotosRef.current = fotos;
-  }, [fotos]);
 
   useEffect(() => {
     mountedRef.current = true;
@@ -69,7 +64,7 @@ export function Paso2Fotos({
   }, [fotos, onChange]);
 
   // Procesa un elemento y gestiona la cola de concurrencia
-  const procesarElemento = async (id: string, file: File) => {
+  const procesarElemento = useCallback(async (id: string, file: File) => {
     const controller = new AbortController();
 
     setFotos((prev) =>
@@ -122,28 +117,20 @@ export function Paso2Fotos({
             : f
         )
       );
-    } finally {
-      // Al terminar este slot, revisamos si hay pendientes en espera
-      revisarCola();
     }
-  };
+  }, []);
 
-  const revisarCola = () => {
-    const estadoActual = fotosRef.current;
-    const enProgreso = estadoActual.filter(
+  // Cola derivada del estado: cada cambio en `fotos` llena los cupos libres.
+  useEffect(() => {
+    const enProgreso = fotos.filter(
       (f) => f.status === "comprimiendo" || f.status === "subiendo"
     ).length;
 
-    const disponibles = MAX_CONCURRENT - enProgreso;
-    if (disponibles <= 0) return;
-
-    const pendientes = estadoActual.filter((f) => f.status === "pendiente");
-    const aProcesar = pendientes.slice(0, disponibles);
-
-    for (const item of aProcesar) {
-      procesarElemento(item.id, item.file);
-    }
-  };
+    fotos
+      .filter((f) => f.status === "pendiente")
+      .slice(0, Math.max(0, MAX_CONCURRENT - enProgreso))
+      .forEach((f) => procesarElemento(f.id, f.file));
+  }, [fotos, procesarElemento]);
 
   function handleSeleccionArchivos(e: React.ChangeEvent<HTMLInputElement>) {
     setErrorGlobal(null);
@@ -185,14 +172,7 @@ export function Paso2Fotos({
     }
 
     if (nuevosItems.length > 0) {
-      setFotos((prev) => {
-        const actualizadas = [...prev, ...nuevosItems];
-        fotosRef.current = actualizadas;
-        return actualizadas;
-      });
-
-      // Disparar procesamiento de la nueva tanda
-      setTimeout(() => revisarCola(), 0);
+      setFotos((prev) => [...prev, ...nuevosItems]);
     }
 
     if (inputRef.current) inputRef.current.value = "";
@@ -204,19 +184,17 @@ export function Paso2Fotos({
       if (item?.abortController) {
         item.abortController.abort();
       }
-      const filtradas = prev.filter((f) => f.id !== id);
-      fotosRef.current = filtradas;
-      return filtradas;
+      return prev.filter((f) => f.id !== id);
     });
-
-    setTimeout(() => revisarCola(), 0);
   }
 
   function reintentarFoto(id: string) {
-    const item = fotos.find((f) => f.id === id);
-    if (!item) return;
-
-    procesarElemento(item.id, item.file);
+    // Vuelve a la cola, así respeta el límite de subidas simultáneas.
+    setFotos((prev) =>
+      prev.map((f) =>
+        f.id === id ? { ...f, status: "pendiente", errorMsg: undefined } : f
+      )
+    );
   }
 
   const fotosListas = fotos.filter((f) => f.status === "lista").length;

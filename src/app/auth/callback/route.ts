@@ -8,7 +8,9 @@ import { createClient } from "@/lib/supabase/server";
 export async function GET(request: Request) {
   const { searchParams, origin } = new URL(request.url);
   const code = searchParams.get("code");
-  const next = searchParams.get("next") ?? "/";
+  // Solo rutas internas: "@otro.com" o ".otro.com" cambiarían el dominio.
+  const destino = searchParams.get("next") ?? "/";
+  const next = destino.startsWith("/") ? destino : "/";
 
   if (code) {
     const supabase = await createClient();

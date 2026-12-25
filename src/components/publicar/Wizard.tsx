@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useCallback, useState } from "react";
 import Link from "next/link";
 import { Check, CheckCircle2 } from "lucide-react";
+import { ZodError } from "zod";
 import { createClient } from "@/lib/supabase/client";
 import { vehiculoSchema } from "@/lib/validators";
 import { Paso1Datos, type DatosVehiculoPaso1 } from "./Paso1Datos";
@@ -34,6 +35,12 @@ export function Wizard({ initialWhatsapp = "" }: WizardProps) {
     whatsapp: initialWhatsapp,
     descripcion: "",
   });
+
+  // Identidad estable: Paso2Fotos lo usa como dependencia de un efecto.
+  const setImagenes = useCallback(
+    (imagenes: string[]) => setFormulario((prev) => ({ ...prev, imagenes })),
+    []
+  );
 
   async function handlePublicar() {
     if (cargando) return; // Protección estricta contra doble envío
@@ -81,7 +88,9 @@ export function Wizard({ initialWhatsapp = "" }: WizardProps) {
       setPublicadoExito(true);
     } catch (err: unknown) {
       const mensaje =
-        err instanceof Error
+        err instanceof ZodError
+          ? err.issues[0].message
+          : err instanceof Error
           ? err.message
           : "Ocurrió un error inesperado al publicar. Por favor, reintenta.";
       setErrorGlobal(mensaje);
@@ -189,12 +198,7 @@ export function Wizard({ initialWhatsapp = "" }: WizardProps) {
         {paso === 2 && (
           <Paso2Fotos
             imagenesSubidas={formulario.imagenes}
-            onChange={(nuevasFotos) =>
-              setFormulario((prev) => ({
-                ...prev,
-                imagenes: nuevasFotos,
-              }))
-            }
+            onChange={setImagenes}
             onSiguiente={() => setPaso(3)}
             onAtras={() => setPaso(1)}
           />
