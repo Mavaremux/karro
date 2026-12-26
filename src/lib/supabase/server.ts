@@ -1,5 +1,6 @@
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
+import { cache } from "react";
 
 export async function createClient() {
   const cookieStore = await cookies();
@@ -19,10 +20,22 @@ export async function createClient() {
             );
           } catch {
             // Server Components no pueden escribir cookies directamente;
-            // el middleware se encarga de refrescar la sesión.
+            // proxy.ts se encarga de refrescar la sesión.
           }
         },
       },
     }
   );
 }
+
+/**
+ * Usuario verificado contra Supabase Auth (nunca getSession() en el servidor).
+ * cache() evita repetir la llamada entre layout y página en un mismo request.
+ */
+export const getUsuario = cache(async () => {
+  const supabase = await createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  return user;
+});

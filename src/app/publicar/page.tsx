@@ -15,7 +15,7 @@ export default async function PublicarPage() {
   } = await supabase.auth.getUser();
 
   if (!user) {
-    redirect("/login");
+    redirect("/login?next=/publicar");
   }
 
   // Pre-cargar WhatsApp del perfil si el usuario ya lo configuró previamente

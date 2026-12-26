@@ -1,13 +1,33 @@
 "use client";
 
 import { useState } from "react";
+import { Mail } from "lucide-react";
+import { Button } from "@/components/ui/Button";
+import { Input } from "@/components/ui/Input";
+import { COOKIE_RETORNO, RUTA_CALLBACK, mensajeErrorAuth } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/client";
 
-export function LoginForm() {
+interface LoginFormProps {
+  /** Ruta interna, ya validada en el servidor. */
+  destino: string;
+  aviso: string | null;
+  google: boolean;
+}
+
+/**
+ * El destino viaja en una cookie y no en la URL: Supabase compara redirectTo
+ * con su lista de Redirect URLs y, si no coincide, manda a la raíz del sitio.
+ */
+function prepararRetorno(destino: string): string {
+  document.cookie = `${COOKIE_RETORNO}=${encodeURIComponent(destino)}; path=${RUTA_CALLBACK}; max-age=3600; samesite=lax`;
+  return `${window.location.origin}${RUTA_CALLBACK}`;
+}
+
+export function LoginForm({ destino, aviso, google }: LoginFormProps) {
   const [email, setEmail] = useState("");
   const [enviado, setEnviado] = useState(false);
   const [cargando, setCargando] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<string | null>(aviso);
 
   const supabase = createClient();
 
@@ -16,15 +36,14 @@ export function LoginForm() {
     setCargando(true);
     setError(null);
 
-    const redirectTo = `${window.location.origin}/auth/callback`;
     const { error } = await supabase.auth.signInWithOtp({
-      email,
-      options: { emailRedirectTo: redirectTo },
+      email: email.trim(),
+      options: { emailRedirectTo: prepararRetorno(destino) },
     });
 
     setCargando(false);
     if (error) {
-      setError(error.message);
+      setError(mensajeErrorAuth(error.code));
     } else {
       setEnviado(true);
     }
@@ -33,99 +52,86 @@ export function LoginForm() {
   async function handleGoogle() {
     setCargando(true);
     setError(null);
-    const redirectTo = `${window.location.origin}/auth/callback`;
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
-      options: { redirectTo },
+      options: { redirectTo: prepararRetorno(destino) },
     });
     if (error) {
       setCargando(false);
-      setError(error.message);
+      setError(mensajeErrorAuth(error.code));
     }
   }
 
   if (enviado) {
     return (
-      <div className="flex flex-col items-center justify-center gap-4 px-6 py-24 text-center">
-        <div className="flex h-16 w-16 items-center justify-center rounded-full bg-card-2 text-3xl">
-          📬
-        </div>
+      <div className="mx-auto flex w-full max-w-sm flex-col items-center gap-4 px-6 py-16 text-center">
+        <Mail size={36} className="text-brand" aria-hidden="true" />
         <h1 className="text-xl font-bold text-fg">Revisa tu correo</h1>
         <p className="text-sm text-mute">
-          Enviamos un enlace mágico a{" "}
-          <span className="text-fg font-medium">{email}</span>.
-          <br />
-          Haz clic en él para entrar.
+          Enviamos un enlace a{" "}
+          <span className="font-medium break-all text-fg">{email.trim()}</span>.
+          Ábrelo en este mismo navegador para entrar.
         </p>
-        <button
-          onClick={() => setEnviado(false)}
-          className="mt-2 text-sm text-mute underline underline-offset-2"
-        >
+        <Button variant="ghost" onClick={() => setEnviado(false)}>
           Usar otro correo
-        </button>
+        </Button>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col items-center justify-center px-6 py-16">
-      <div className="w-full max-w-sm flex flex-col gap-6">
-        {/* Marca */}
-        <div className="text-center">
-          <span className="text-3xl font-bold tracking-tight">
-            <span className="text-fg">KAR</span>
-            <span className="text-brand">RO</span>
-          </span>
-          <p className="mt-1 text-sm text-mute">
-            Entra para publicar y gestionar tus autos
-          </p>
-        </div>
-
-        {/* Magic link */}
-        <form onSubmit={handleMagicLink} className="flex flex-col gap-3">
-          <label
-            htmlFor="email"
-            className="text-xs font-medium text-mute uppercase tracking-wide"
-          >
-            Correo electrónico
-          </label>
-          <input
-            id="email"
-            type="email"
-            required
-            placeholder="tu@correo.com"
-            value={email}
-            onChange={(e) => setEmail(e.target.value)}
-            className="h-11 rounded-lg border border-line bg-card-2 px-3 text-sm text-fg placeholder:text-mute focus:outline-none focus:border-brand"
-          />
-          <button
-            type="submit"
-            disabled={cargando}
-            className="h-11 rounded-lg bg-brand text-black text-sm font-bold disabled:opacity-50 active:bg-brand-hover"
-          >
-            {cargando ? "Enviando…" : "Enviar enlace mágico"}
-          </button>
-        </form>
-
-        {/* Divisor */}
-        <div className="flex items-center gap-3">
-          <div className="flex-1 h-px bg-line" />
-          <span className="text-xs text-mute">o</span>
-          <div className="flex-1 h-px bg-line" />
-        </div>
-
-        {/* Google OAuth */}
-        <button
-          onClick={handleGoogle}
-          disabled={cargando}
-          className="flex h-11 items-center justify-center gap-2 rounded-lg border border-line bg-card text-sm text-fg font-medium disabled:opacity-50 active:bg-card-2"
-        >
-          <GoogleIcon />
-          Continuar con Google
-        </button>
-
-        {error && <p className="text-center text-sm text-bad">{error}</p>}
+    <div className="mx-auto flex w-full max-w-sm flex-col gap-6 px-6 py-12">
+      <div>
+        <h1 className="text-2xl font-bold text-fg">Entra a KARRO</h1>
+        <p className="mt-1 text-sm text-mute">
+          Te enviamos un enlace al correo. No necesitas contraseña.
+        </p>
       </div>
+
+      {error && (
+        <p
+          role="alert"
+          className="rounded-xl border border-bad/30 bg-bad/10 p-3.5 text-sm text-bad"
+        >
+          {error}
+        </p>
+      )}
+
+      <form onSubmit={handleMagicLink} className="flex flex-col gap-3">
+        <Input
+          id="email"
+          type="email"
+          label="Correo electrónico"
+          autoComplete="email"
+          required
+          placeholder="tu@correo.com"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+        />
+        <Button type="submit" size="lg" disabled={cargando}>
+          {cargando ? "Enviando…" : "Enviar enlace"}
+        </Button>
+      </form>
+
+      {google && (
+        <>
+          <div className="flex items-center gap-3">
+            <div className="h-px flex-1 bg-line" />
+            <span className="text-xs text-mute">o</span>
+            <div className="h-px flex-1 bg-line" />
+          </div>
+          <Button
+            variant="secondary"
+            size="lg"
+            onClick={handleGoogle}
+            disabled={cargando}
+            className="gap-2"
+          >
+            <GoogleIcon />
+            Continuar con Google
+          </Button>
+        </>
+      )}
     </div>
   );
 }

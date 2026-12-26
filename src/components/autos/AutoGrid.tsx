@@ -1,0 +1,105 @@
+import Link from "next/link";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { POR_PAGINA, urlExplorar, type Filtros } from "@/lib/filtros";
+import { createClient } from "@/lib/supabase/server";
+import { AutoCard, type AutoResumen } from "./AutoCard";
+
+const REJILLA = "grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4";
+
+export async function AutoGrid({ filtros, pagina }: { filtros: Filtros; pagina: number }) {
+  const supabase = await createClient();
+
+  let consulta = supabase
+    .from("vehiculos")
+    .select("id, marca, modelo, anio, precio_usd, km, ciudad, imagenes", { count: "exact" })
+    .eq("estado", "activo");
+
+  if (filtros.marca) consulta = consulta.eq("marca", filtros.marca);
+  if (filtros.ciudad) consulta = consulta.eq("ciudad", filtros.ciudad);
+  if (filtros.precio_max) consulta = consulta.lte("precio_usd", Number(filtros.precio_max));
+  if (filtros.anio) consulta = consulta.gte("anio", Number(filtros.anio));
+
+  const { data, count, error } = await consulta
+    .order("created_at", { ascending: false })
+    .order("id")
+    .range(0, pagina * POR_PAGINA - 1)
+    .returns<AutoResumen[]>();
+
+  if (error) {
+    console.error("Explorar:", error.code, error.message);
+    return (
+      <Aviso titulo="No pudimos cargar los autos" texto="Revisa tu conexión y reintenta.">
+        <a href={urlExplorar(filtros, pagina)} className="font-bold text-brand">
+          Reintentar
+        </a>
+      </Aviso>
+    );
+  }
+
+  if (data.length === 0) {
+    const filtrado = Object.values(filtros).some(Boolean);
+    return (
+      <Aviso
+        titulo={filtrado ? "Ningún auto con esos filtros" : "Todavía no hay autos publicados"}
+        texto={filtrado ? "Prueba con menos filtros." : "Sé el primero en publicar el tuyo."}
+      >
+        <Link href={filtrado ? "/" : "/publicar"} className="font-bold text-brand">
+          {filtrado ? "Limpiar filtros" : "Publicar mi auto"}
+        </Link>
+      </Aviso>
+    );
+  }
+
+  const total = count ?? data.length;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <p className="text-xs text-mute">
+        {total} {total === 1 ? "auto" : "autos"}
+      </p>
+      <div className={REJILLA}>
+        {data.map((auto) => (
+          <AutoCard key={auto.id} auto={auto} />
+        ))}
+      </div>
+      {data.length < total && (
+        <Link
+          href={urlExplorar(filtros, pagina + 1)}
+          scroll={false}
+          replace
+          className="flex min-h-[48px] items-center justify-center rounded-xl border border-line bg-card text-sm font-bold text-fg active:bg-card-2"
+        >
+          Cargar más
+        </Link>
+      )}
+    </div>
+  );
+}
+
+export function AutoGridSkeleton() {
+  return (
+    <div className={REJILLA} aria-label="Cargando autos">
+      {Array.from({ length: 6 }, (_, i) => (
+        <Skeleton key={i} className="aspect-[3/4]" />
+      ))}
+    </div>
+  );
+}
+
+function Aviso({
+  titulo,
+  texto,
+  children,
+}: {
+  titulo: string;
+  texto: string;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="flex flex-col items-center gap-2 rounded-xl border border-line bg-card px-6 py-12 text-center">
+      <h2 className="text-base font-bold text-fg">{titulo}</h2>
+      <p className="text-sm text-mute">{texto}</p>
+      <div className="flex min-h-[44px] items-center text-sm">{children}</div>
+    </div>
+  );
+}

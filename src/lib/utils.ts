@@ -34,3 +34,13 @@ export function urlWhatsApp(numero: string, mensaje: string): string {
 export function cn(...classes: (string | undefined | null | false)[]): string {
   return classes.filter(Boolean).join(" ");
 }
+
+/**
+ * Inserta una transformación en una URL de Cloudinary de nuestra cuenta.
+ * Devuelve null para cualquier otro origen: nunca se carga una imagen ajena.
+ */
+export function urlImagen(url: string | undefined, transformacion: string): string | null {
+  const base = `https://res.cloudinary.com/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/image/upload/`;
+  if (!url?.startsWith(base)) return null;
+  return `${base}${transformacion}/${url.slice(base.length)}`;
+}
