@@ -54,3 +54,48 @@ export const CLAVE_MIN = 8;
 /** Mismos límites que los CHECK de 005_perfil_completo.sql */
 export const MAX_NOMBRE_PUBLICO = 60;
 export const MAX_BIO = 300;
+
+/** Detalles de confianza: mismos valores que los CHECK de 003_especificaciones_extra.sql */
+export const ESTADO_CAUCHOS = [
+  { value: "nuevos", label: "Nuevos" },
+  { value: "buen_estado", label: "Buen estado" },
+  { value: "media_vida", label: "Media vida" },
+  { value: "para_cambiar", label: "Para cambiar" },
+] as const;
+
+export const AIRE_ACONDICIONADO = [
+  { value: "funciona", label: "Funciona" },
+  { value: "requiere_revision", label: "Requiere revisión" },
+  { value: "no_tiene", label: "No tiene" },
+] as const;
+
+export const CANTIDAD_DUENOS = [
+  { value: "1", label: "1 dueño" },
+  { value: "2", label: "2 dueños" },
+  { value: "3_mas", label: "3 o más" },
+] as const;
+
+export const PAPELES_OPCIONES = [
+  { value: "titulo_listo", label: "Título listo" },
+  { value: "con_poder", label: "Con poder" },
+  { value: "en_tramite", label: "En trámite" },
+] as const;
+
+export const LLAVES_OPCIONES = [
+  { value: 1, label: "1 llave" },
+  { value: 2, label: "2 llaves" },
+] as const;
+
+export const CONDICION_TAGS = [
+  { value: "motor_hecho", label: "Motor hecho/nuevo" },
+  { value: "caja_hecha", label: "Caja hecha/nueva" },
+  { value: "pintura_detalles", label: "Pintura con detalles" },
+  { value: "sin_detalles", label: "Sin detalles estéticos" },
+  { value: "servicios_al_dia", label: "Servicios al día" },
+  { value: "cauchos_originales", label: "Cauchos originales" },
+] as const;
+
+/** Solo el último dígito: la placa completa nunca se pide ni se guarda. */
+export const DIGITOS_PLACA = Array.from({ length: 10 }, (_, i) => ({ value: i, label: String(i) }));
+
+export const MAX_COLOR = 30;

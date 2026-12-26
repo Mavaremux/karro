@@ -3,9 +3,8 @@
 import { useCallback, useState } from "react";
 import Link from "next/link";
 import { Check, CheckCircle2 } from "lucide-react";
-import { ZodError } from "zod";
-import { createClient } from "@/lib/supabase/client";
-import { vehiculoSchema } from "@/lib/validators";
+import { publicarVehiculo } from "@/app/publicar/actions";
+import type { EspecificacionesExtra } from "@/types/vehiculo";
 import { Paso1Datos, type DatosVehiculoPaso1 } from "./Paso1Datos";
 import { Paso2Fotos } from "./Paso2Fotos";
 import { Paso3Contacto } from "./Paso3Contacto";
@@ -14,9 +13,18 @@ interface WizardProps {
   initialWhatsapp?: string;
 }
 
-export function Wizard({ initialWhatsapp = "" }: WizardProps) {
-  const supabase = createClient();
+const SIN_EXTRAS: EspecificacionesExtra = {
+  estado_cauchos: null,
+  aire_acondicionado: null,
+  cantidad_duenos: null,
+  papeles: null,
+  llaves: null,
+  color: null,
+  placa_ultimo_digito: null,
+  condicion_tags: [],
+};
 
+export function Wizard({ initialWhatsapp = "" }: WizardProps) {
   const [paso, setPaso] = useState<1 | 2 | 3>(1);
   const [cargando, setCargando] = useState(false);
   const [publicadoExito, setPublicadoExito] = useState(false);
@@ -25,11 +33,13 @@ export function Wizard({ initialWhatsapp = "" }: WizardProps) {
   // Estado único y centralizado según regla de la sección 4 de contexto.md
   const [formulario, setFormulario] = useState<{
     datos: Partial<DatosVehiculoPaso1>;
+    extras: EspecificacionesExtra;
     imagenes: string[];
     whatsapp: string;
     descripcion: string;
   }>({
     datos: {},
+    extras: SIN_EXTRAS,
     imagenes: [],
     whatsapp: initialWhatsapp,
     descripcion: "",
@@ -47,58 +57,19 @@ export function Wizard({ initialWhatsapp = "" }: WizardProps) {
     setCargando(true);
 
     try {
-      // 1. Validar esquema completo con Zod en cliente
-      const payloadValidado = vehiculoSchema.parse({
-        marca: formulario.datos.marca,
-        modelo: formulario.datos.modelo,
-        anio: formulario.datos.anio,
-        precio_usd: formulario.datos.precio_usd,
-        km: formulario.datos.km,
-        transmision: formulario.datos.transmision,
-        combustible: formulario.datos.combustible,
-        ciudad: formulario.datos.ciudad,
+      // La acción valida con Zod y pone el dueño: aquí nunca se envía user_id.
+      const fallo = await publicarVehiculo({
+        ...formulario.datos,
+        ...formulario.extras,
         descripcion: formulario.descripcion || undefined,
         whatsapp: formulario.whatsapp,
         imagenes: formulario.imagenes,
       });
-
-      // 2. Insertar en Supabase.
-      // SEGURIDAD: user_id NUNCA se envía desde el cliente.
-      // La columna tiene default auth.uid() y las políticas RLS lo imponen.
-      const { error } = await supabase.from("vehiculos").insert({
-        marca: payloadValidado.marca,
-        modelo: payloadValidado.modelo,
-        anio: payloadValidado.anio,
-        precio_usd: payloadValidado.precio_usd,
-        km: payloadValidado.km ?? null,
-        transmision: payloadValidado.transmision ?? null,
-        combustible: payloadValidado.combustible ?? null,
-        ciudad: payloadValidado.ciudad,
-        descripcion: payloadValidado.descripcion ?? null,
-        whatsapp: payloadValidado.whatsapp,
-        imagenes: payloadValidado.imagenes,
-        estado: "activo",
-      });
-
-      if (error) {
-        console.error("Publicar:", error.code, error.message);
-        // 42501 / PGRST301: la base ya no reconoce la sesión.
-        throw new Error(
-          error.code === "42501" || error.code === "PGRST301"
-            ? "Tu sesión venció. Inicia sesión en otra pestaña y vuelve a tocar Publicar."
-            : "No se pudo registrar el vehículo. Por favor, intenta de nuevo."
-        );
-      }
+      if (fallo) return setErrorGlobal(fallo);
 
       setPublicadoExito(true);
-    } catch (err: unknown) {
-      const mensaje =
-        err instanceof ZodError
-          ? err.issues[0].message
-          : err instanceof Error
-          ? err.message
-          : "Ocurrió un error inesperado al publicar. Por favor, reintenta.";
-      setErrorGlobal(mensaje);
+    } catch {
+      setErrorGlobal("Sin conexión. Tus datos siguen aquí: reintenta.");
     } finally {
       setCargando(false);
     }
@@ -191,6 +162,10 @@ export function Wizard({ initialWhatsapp = "" }: WizardProps) {
                 ...prev,
                 datos: { ...prev.datos, ...nuevosDatos },
               }))
+            }
+            extras={formulario.extras}
+            onExtras={(cambio) =>
+              setFormulario((prev) => ({ ...prev, extras: { ...prev.extras, ...cambio } }))
             }
             onSiguiente={() => setPaso(2)}
           />

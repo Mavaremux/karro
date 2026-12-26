@@ -16,13 +16,14 @@ async function salir(): Promise<string | null> {
   }
 }
 
-export function BotonCerrarSesion({ className }: { className?: string }) {
+export function BotonCerrarSesion({ className, role }: { className?: string; role?: "menuitem" }) {
   const [error, accion, saliendo] = useActionState(salir, null);
 
   return (
     <form action={accion} className="flex flex-col items-end">
       <button
         type="submit"
+        role={role}
         disabled={saliendo}
         className={cn(
           "flex min-h-[44px] items-center justify-center gap-1.5 rounded-xl border border-line px-3 text-xs font-bold text-fg active:bg-card-2 disabled:opacity-50",

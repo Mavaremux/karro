@@ -3,143 +3,148 @@
 import Image from "next/image";
 import { unstable_rethrow } from "next/navigation";
 import { useRef, useState, useTransition } from "react";
-import { Camera } from "lucide-react";
+import { Camera, Trash2 } from "lucide-react";
 import { actualizarPerfil } from "@/app/perfil/actions";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { subirImagen, validarImagen } from "@/lib/cloudinary";
 import { MAX_BIO, MAX_NOMBRE_PUBLICO } from "@/lib/constants";
-import type { MiPerfil } from "@/lib/perfil";
-import { TRANSFORMACION_AVATAR, TRANSFORMACION_BANNER, urlImagen } from "@/lib/utils";
+import { TRANSFORMACION_AVATAR, TRANSFORMACION_BANNER, cn, urlImagen } from "@/lib/utils";
 import { Avatar } from "./Avatar";
 
 const MAX_MB = 5;
+const MS_MAX_SUBIDA = 60_000;
+
+interface Campos {
+  nombre_publico: string;
+  bio: string;
+  avatar_url: string | null;
+  banner_url: string | null;
+}
 
 type CampoImagen = "avatar_url" | "banner_url";
 
-/** Las acciones redirigen a /login si venció la sesión: ese error debe seguir su curso. */
-function mensaje(err: unknown): string {
-  unstable_rethrow(err);
-  return err instanceof Error && err.message ? err.message : "Sin conexión. Reintenta.";
+interface PerfilEditorProps {
+  inicial: string;
+  guardadoInicial: Campos;
+  correo: string;
+  concesionario: boolean;
 }
 
-/** Sube a Cloudinary y guarda la URL en el perfil. La vista previa aparece al instante. */
-function useImagenPerfil(
-  campo: CampoImagen,
-  guardada: string | null,
-  transformacion: string,
-  avisar: (e: string | null) => void
-) {
-  const [previa, setPrevia] = useState<string | null>(null);
-  const [subiendo, setSubiendo] = useState(false);
+export function PerfilEditor({ inicial, guardadoInicial, correo, concesionario }: PerfilEditorProps) {
+  const [guardado, setGuardado] = useState(guardadoInicial);
+  const [campos, setCampos] = useState(guardadoInicial);
+  const [subiendo, setSubiendo] = useState<{ campo: CampoImagen; previa: string } | null>(null);
+  const [aviso, setAviso] = useState<{ ok: boolean; texto: string } | null>(null);
+  const [pendiente, iniciar] = useTransition();
 
-  async function elegir(file: File | undefined) {
-    if (!file || subiendo) return;
+  const sinGuardar =
+    campos.nombre_publico.trim() !== guardado.nombre_publico ||
+    campos.bio.trim() !== guardado.bio ||
+    campos.avatar_url !== guardado.avatar_url ||
+    campos.banner_url !== guardado.banner_url;
+
+  function cambiar(cambio: Partial<Campos>) {
+    setAviso(null);
+    setCampos((previo) => ({ ...previo, ...cambio }));
+  }
+
+  async function elegirFoto(campo: CampoImagen, file: File) {
     const rechazo = validarImagen(file, MAX_MB);
-    avisar(rechazo);
+    setAviso(rechazo ? { ok: false, texto: rechazo } : null);
     if (rechazo) return;
 
-    const local = URL.createObjectURL(file);
-    setPrevia(local);
-    setSubiendo(true);
+    const previa = URL.createObjectURL(file);
+    const control = new AbortController();
+    const limite = setTimeout(() => control.abort(), MS_MAX_SUBIDA);
+    setSubiendo({ campo, previa });
     try {
-      const url = await subirImagen(file, { maxMB: MAX_MB });
-      const fallo = await actualizarPerfil({ [campo]: url });
-      if (fallo) throw new Error(fallo);
-      setPrevia(urlImagen(url, transformacion));
+      cambiar({ [campo]: await subirImagen(file, { maxMB: MAX_MB, signal: control.signal }) });
     } catch (err) {
-      setPrevia(null); // vuelve a la foto que sigue guardada
-      avisar(mensaje(err));
+      setAviso({
+        ok: false,
+        texto: control.signal.aborted
+          ? "La foto tardó demasiado en subir. Revisa tu internet y reintenta."
+          : err instanceof Error
+            ? err.message
+            : "No se pudo subir la foto. Reintenta.",
+      });
     } finally {
-      setSubiendo(false);
-      URL.revokeObjectURL(local);
+      clearTimeout(limite);
+      setSubiendo(null);
+      URL.revokeObjectURL(previa);
     }
   }
 
-  return { src: previa ?? urlImagen(guardada, transformacion), subiendo, elegir };
-}
-
-export function PerfilEditor({ perfil, inicial }: { perfil: MiPerfil; inicial: string }) {
-  const [nombre, setNombre] = useState(perfil.nombre_publico ?? "");
-  const [bio, setBio] = useState(perfil.bio ?? "");
-  const [error, setError] = useState<string | null>(null);
-  const [errorFoto, setErrorFoto] = useState<string | null>(null);
-  const [guardado, setGuardado] = useState(false);
-  const [pendiente, iniciar] = useTransition();
-
-  const banner = useImagenPerfil(
-    "banner_url",
-    perfil.banner_url,
-    TRANSFORMACION_BANNER,
-    setErrorFoto
-  );
-  const avatar = useImagenPerfil(
-    "avatar_url",
-    perfil.avatar_url,
-    TRANSFORMACION_AVATAR,
-    setErrorFoto
-  );
-
   function guardar(e: React.FormEvent) {
     e.preventDefault();
-    if (pendiente) return;
-    setError(null);
-    setGuardado(false);
+    if (pendiente || subiendo || !sinGuardar) return;
+    const envio = { ...campos, nombre_publico: campos.nombre_publico.trim(), bio: campos.bio.trim() };
+    setAviso(null);
     iniciar(async () => {
       try {
-        const fallo = await actualizarPerfil({ nombre_publico: nombre, bio });
-        setError(fallo);
-        setGuardado(!fallo);
+        const resultado = await actualizarPerfil(envio);
+        if (resultado.ok) setGuardado(envio);
+        setAviso(resultado.ok ? { ok: true, texto: "Perfil actualizado" } : { ok: false, texto: resultado.error });
       } catch (err) {
-        unstable_rethrow(err);
-        setError("Sin conexión. Reintenta.");
+        unstable_rethrow(err); // deja pasar el redirect a /login si venció la sesión
+        setAviso({ ok: false, texto: "Sin conexión. Reintenta." });
       }
     });
   }
 
-  return (
-    <section aria-label="Editar perfil" className="overflow-hidden rounded-2xl border border-line bg-card">
-      <div className="relative aspect-[3/1] bg-card-2">
-        {banner.src && <Image src={banner.src} alt="" fill unoptimized className="object-cover" />}
-        <BotonFoto
-          etiqueta="Cambiar banner"
-          subiendo={banner.subiendo}
-          onElegir={banner.elegir}
-          className="absolute right-3 bottom-3 px-4"
-        >
-          {banner.subiendo ? "Subiendo…" : "Banner"}
-        </BotonFoto>
-      </div>
+  const foto = (campo: CampoImagen, transformacion: string) =>
+    subiendo?.campo === campo ? subiendo.previa : urlImagen(campos[campo], transformacion);
+  const banner = foto("banner_url", TRANSFORMACION_BANNER);
+  const avatar = foto("avatar_url", TRANSFORMACION_AVATAR);
 
-      <div className="relative -mt-12 ml-4 h-24 w-24">
-        <Avatar foto={avatar.src} inicial={inicial} className="h-24 w-24 border-4 border-card text-4xl" />
-        <BotonFoto
-          etiqueta="Cambiar foto de perfil"
-          subiendo={avatar.subiendo}
-          onElegir={avatar.elegir}
-          className="absolute -right-3 -bottom-2 w-11 justify-center"
+  return (
+    <form onSubmit={guardar} className="overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03]">
+      <div className="banner-vacio relative h-36 sm:h-48">
+        {banner && <Image src={banner} alt="" fill unoptimized className="object-cover" />}
+        <BotonesFoto
+          nombre="banner"
+          tieneFoto={campos.banner_url !== null}
+          deshabilitado={subiendo !== null || pendiente}
+          onElegir={(file) => elegirFoto("banner_url", file)}
+          onQuitar={() => cambiar({ banner_url: null })}
+          className="absolute top-3 right-3"
         />
       </div>
 
-      <form onSubmit={guardar} className="flex flex-col gap-4 p-4">
+      <div className="relative -mt-12 flex items-end justify-between gap-3 px-4">
+        <Avatar foto={avatar} inicial={inicial} className="h-24 w-24 border-4 border-ink text-4xl" />
+        <BotonesFoto
+          nombre="foto de perfil"
+          tieneFoto={campos.avatar_url !== null}
+          deshabilitado={subiendo !== null || pendiente}
+          onElegir={(file) => elegirFoto("avatar_url", file)}
+          onQuitar={() => cambiar({ avatar_url: null })}
+        />
+      </div>
+
+      <div className="flex flex-col gap-4 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="min-w-0 text-sm break-all text-mute">{correo}</span>
+          <span
+            className={cn(
+              "rounded-lg border px-2 py-1 text-xs font-bold",
+              concesionario ? "border-brand/40 text-brand" : "border-line text-fg"
+            )}
+          >
+            {concesionario ? "Concesionario" : "Particular"}
+          </span>
+        </div>
         <p role="status" className="text-xs text-mute">
-          {avatar.subiendo ? "Subiendo tu foto…" : `Fotos JPG, PNG o WebP de hasta ${MAX_MB} MB.`}
+          {subiendo ? "Subiendo foto…" : `Fotos JPG, PNG o WebP de hasta ${MAX_MB} MB.`}
         </p>
-        {errorFoto && (
-          <p role="alert" className="text-sm text-bad">
-            {errorFoto}
-          </p>
-        )}
         <Input
           id="nombre_publico"
           label="Nombre público"
           autoComplete="name"
           maxLength={MAX_NOMBRE_PUBLICO}
-          value={nombre}
-          onChange={(e) => {
-            setNombre(e.target.value);
-            setGuardado(false);
-          }}
+          value={campos.nombre_publico}
+          onChange={(e) => cambiar({ nombre_publico: e.target.value })}
         />
         <div className="flex flex-col gap-1.5">
           <label htmlFor="bio" className="text-xs font-semibold tracking-wider text-mute uppercase">
@@ -149,73 +154,84 @@ export function PerfilEditor({ perfil, inicial }: { perfil: MiPerfil; inicial: s
             id="bio"
             rows={3}
             maxLength={MAX_BIO}
-            value={bio}
-            onChange={(e) => {
-              setBio(e.target.value);
-              setGuardado(false);
-            }}
+            value={campos.bio}
+            onChange={(e) => cambiar({ bio: e.target.value })}
             className="w-full resize-none rounded-xl border border-line bg-card-2 p-3.5 text-base text-fg focus:border-brand focus:outline-none sm:text-sm"
           />
           <span className="self-end text-xs text-mute tabular-nums">
-            {bio.length}/{MAX_BIO}
+            {campos.bio.length}/{MAX_BIO}
           </span>
         </div>
-        {error && (
-          <p role="alert" className="text-sm text-bad">
-            {error}
+        <div className="flex flex-col gap-2 sm:flex-row-reverse sm:items-center sm:justify-end sm:gap-3">
+          <p
+            role={aviso && !aviso.ok ? "alert" : "status"}
+            className={cn("text-sm", aviso ? (aviso.ok ? "text-good" : "text-bad") : "text-brand")}
+          >
+            {aviso?.texto ?? (sinGuardar ? "Cambios sin guardar" : "")}
           </p>
-        )}
-        <div className="flex items-center gap-3">
-          <Button type="submit" disabled={pendiente}>
+          <Button type="submit" disabled={pendiente || subiendo !== null || !sinGuardar}>
             {pendiente ? "Guardando…" : "Guardar cambios"}
           </Button>
-          <span role="status" className="text-sm text-good">
-            {guardado && "Cambios guardados"}
-          </span>
         </div>
-      </form>
-    </section>
+        <p className="text-xs text-mute">Próximamente podrás compartir tu perfil público.</p>
+      </div>
+    </form>
   );
 }
 
-function BotonFoto({
-  etiqueta,
-  subiendo,
+function BotonesFoto({
+  nombre,
+  tieneFoto,
+  deshabilitado,
   onElegir,
+  onQuitar,
   className,
-  children,
 }: {
-  etiqueta: string;
-  subiendo: boolean;
-  onElegir: (file: File | undefined) => void;
-  className: string;
-  children?: React.ReactNode;
+  nombre: string;
+  tieneFoto: boolean;
+  deshabilitado: boolean;
+  onElegir: (file: File) => void;
+  onQuitar: () => void;
+  className?: string;
 }) {
   const input = useRef<HTMLInputElement>(null);
+  const boton =
+    "flex h-11 min-w-11 items-center justify-center gap-2 rounded-full border border-white/10 bg-ink/80 text-sm font-bold text-fg active:bg-card-2 disabled:opacity-50";
 
   return (
-    <>
+    <div className={cn("flex gap-2", className)}>
+      {tieneFoto && (
+        <button
+          type="button"
+          aria-label={`Quitar ${nombre}`}
+          disabled={deshabilitado}
+          onClick={onQuitar}
+          className={boton}
+        >
+          <Trash2 size={18} aria-hidden="true" />
+        </button>
+      )}
       <button
         type="button"
-        aria-label={etiqueta}
-        disabled={subiendo}
+        aria-label={`Cambiar ${nombre}`}
+        disabled={deshabilitado}
         onClick={() => input.current?.click()}
-        className={`flex h-11 items-center gap-2 rounded-full border border-line bg-ink/80 text-sm font-bold text-fg active:bg-card-2 disabled:opacity-60 ${className}`}
+        className={cn(boton, "px-4")}
       >
         <Camera size={18} aria-hidden="true" />
-        {children}
+        Cambiar
       </button>
       <input
         ref={input}
         type="file"
         accept="image/jpeg,image/png,image/webp"
-        aria-label={etiqueta}
         className="hidden"
         onChange={(e) => {
-          onElegir(e.target.files?.[0]);
+          const file = e.target.files?.[0];
+          if (file) onElegir(file);
           e.target.value = ""; // permite reintentar con el mismo archivo
         }}
       />
-    </>
+    </div>
   );
 }

@@ -14,92 +14,117 @@ export const metadata: Metadata = {
   title: "Mi perfil | KARRO",
 };
 
-const MAX_AUTOS = 6;
-
 type MiAuto = Pick<Vehiculo, "id" | "marca" | "modelo" | "anio" | "precio_usd" | "imagenes" | "estado">;
+
+const BOTON =
+  "flex min-h-[44px] items-center justify-center rounded-xl border border-line text-sm font-bold text-fg active:bg-card-2";
 
 export default async function PerfilPage() {
   const user = await getUsuario();
   if (!user) redirect("/login?next=/perfil");
 
   const supabase = await createClient();
-  const [perfil, { data: autos, count, error }] = await Promise.all([
+  const [perfil, { data: autos, error }] = await Promise.all([
     obtenerMiPerfil(),
     supabase
       .from("vehiculos")
-      .select("id, marca, modelo, anio, precio_usd, imagenes, estado", { count: "exact" })
+      .select("id, marca, modelo, anio, precio_usd, imagenes, estado")
       .eq("user_id", user.id)
       .order("created_at", { ascending: false })
-      .limit(MAX_AUTOS)
       .returns<MiAuto[]>(),
   ]);
 
-  if (!perfil) throw new Error("Perfil no disponible");
+  // Con campos vacíos por un fallo de lectura, guardar borraría el perfil real.
+  if (perfil === undefined) throw new Error("Perfil no disponible");
   if (error) throw new Error(`Perfil, autos: ${error.code} ${error.message}`);
 
   const correo = user.email ?? "";
-  const inicial = (perfil.nombre_publico ?? correo).charAt(0) || "K";
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-5 px-4 py-4">
-      <div className="flex items-start justify-between gap-3">
-        <div className="min-w-0">
-          <h1 className="text-xl font-bold text-fg">Mi perfil</h1>
-          <p className="truncate text-xs text-mute">{correo}</p>
-        </div>
-        <BotonCerrarSesion className="shrink-0 whitespace-nowrap" />
-      </div>
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-4">
+      <h1 className="text-xl font-bold text-fg">Mi perfil</h1>
 
-      <PerfilEditor perfil={perfil} inicial={inicial} />
+      <PerfilEditor
+        inicial={(perfil?.nombre_publico ?? correo).charAt(0) || "K"}
+        guardadoInicial={{
+          nombre_publico: perfil?.nombre_publico ?? "",
+          bio: perfil?.bio ?? "",
+          avatar_url: perfil?.avatar_url ?? null,
+          banner_url: perfil?.banner_url ?? null,
+        }}
+        correo={correo}
+        concesionario={perfil?.tipo === "concesionario"}
+      />
 
       <section className="flex flex-col gap-3">
         <div className="flex items-center justify-between gap-3">
           <h2 className="text-lg font-bold text-fg">Mis autos publicados</h2>
           {autos.length > 0 && (
-            <Link href="/mis-autos" className="flex min-h-[44px] items-center text-sm font-bold text-brand">
-              {(count ?? 0) > MAX_AUTOS ? `Ver los ${count}` : "Administrar"}
+            <Link
+              href="/mis-autos"
+              className="flex min-h-[44px] shrink-0 items-center text-sm font-bold text-brand"
+            >
+              Administrar
             </Link>
           )}
         </div>
 
         {autos.length === 0 ? (
-          <div className="flex flex-col items-center gap-1 rounded-xl border border-line bg-card px-6 py-8 text-center">
+          <div className="flex flex-col items-center gap-3 rounded-xl border border-line bg-card px-6 py-8 text-center">
             <p className="text-sm text-mute">Aún no has publicado ningún auto.</p>
-            <Link href="/publicar" className="flex min-h-[44px] items-center text-sm font-bold text-brand">
+            <Link
+              href="/publicar"
+              className="flex min-h-[44px] items-center rounded-xl bg-brand px-5 text-sm font-bold text-black active:bg-brand-hover"
+            >
               Publicar mi primer auto
             </Link>
           </div>
         ) : (
-          <ul className="divide-y divide-line overflow-hidden rounded-xl border border-line bg-card">
+          <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {autos.map((auto) => {
-              const portada = urlImagen(auto.imagenes[0], "f_auto,q_auto,c_fill,w_192,h_144");
+              const nombre = `${auto.marca} ${auto.modelo} ${auto.anio}`;
+              const portada = urlImagen(auto.imagenes[0], "f_auto,q_auto,c_limit,w_800");
               const vendido = auto.estado === "vendido";
               return (
-                <li key={auto.id}>
-                  <Link href={`/autos/${auto.id}`} className="flex items-center gap-3 p-3 active:bg-card-2">
-                    <span className="relative flex h-14 w-[4.5rem] shrink-0 items-center justify-center overflow-hidden rounded-lg bg-card-2">
-                      {portada ? (
-                        <Image src={portada} alt="" fill unoptimized className="object-cover" />
-                      ) : (
-                        <Car size={20} className="text-mute" aria-hidden="true" />
-                      )}
-                    </span>
-                    <span className="flex min-w-0 flex-1 flex-col">
-                      <span className="font-bold text-fg">{formatearPrecio(auto.precio_usd)}</span>
-                      <span className="truncate text-sm text-mute">
-                        {auto.marca} {auto.modelo} {auto.anio}
-                      </span>
-                    </span>
-                    <span className={`shrink-0 text-xs font-bold ${vendido ? "text-mute" : "text-good"}`}>
+                <li key={auto.id} className="flex flex-col overflow-hidden rounded-xl border border-line bg-card">
+                  <div className="relative flex aspect-[4/3] items-center justify-center bg-card-2">
+                    {portada ? (
+                      <Image src={portada} alt="" fill unoptimized className="object-cover" />
+                    ) : (
+                      <Car size={24} className="text-mute" aria-hidden="true" />
+                    )}
+                    <span
+                      className={`absolute top-2 left-2 rounded-lg bg-ink/85 px-2 py-1 text-xs font-bold ${
+                        vendido ? "text-mute" : "text-good"
+                      }`}
+                    >
                       {vendido ? "Vendido" : "Activo"}
                     </span>
-                  </Link>
+                  </div>
+                  <div className="flex flex-1 flex-col gap-0.5 p-2.5">
+                    <span className="text-lg font-bold text-fg">{formatearPrecio(auto.precio_usd)}</span>
+                    <span className="truncate text-sm text-mute">{nombre}</span>
+                    <div className="mt-2 grid grid-cols-2 gap-2">
+                      <Link href={`/autos/${auto.id}`} aria-label={`Ver ${nombre}`} className={BOTON}>
+                        Ver
+                      </Link>
+                      <Link
+                        href={`/mis-autos/${auto.id}/editar`}
+                        aria-label={`Editar ${nombre}`}
+                        className={BOTON}
+                      >
+                        Editar
+                      </Link>
+                    </div>
+                  </div>
                 </li>
               );
             })}
           </ul>
         )}
       </section>
+
+      <BotonCerrarSesion className="w-full text-sm" />
     </div>
   );
 }

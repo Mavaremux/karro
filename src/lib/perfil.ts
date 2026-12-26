@@ -4,8 +4,11 @@ import type { Perfil } from "@/types/vehiculo";
 
 export type MiPerfil = Pick<Perfil, "tipo" | "nombre_publico" | "bio" | "avatar_url" | "banner_url">;
 
-/** Perfil propio, compartido entre Header y /perfil en un mismo request. */
-export const obtenerMiPerfil = cache(async (): Promise<MiPerfil | null> => {
+/**
+ * Perfil propio, compartido entre Header y /perfil en un mismo request.
+ * null: no hay fila todavía. undefined: no se pudo leer.
+ */
+export const obtenerMiPerfil = cache(async (): Promise<MiPerfil | null | undefined> => {
   const user = await getUsuario();
   if (!user) return null;
 
@@ -17,6 +20,9 @@ export const obtenerMiPerfil = cache(async (): Promise<MiPerfil | null> => {
     .maybeSingle<MiPerfil>();
 
   // El Header está en todas las páginas: un fallo aquí no debe tumbarlas.
-  if (error) console.error("Perfil:", error.code, error.message);
+  if (error) {
+    console.error("Perfil:", error.code, error.message);
+    return undefined;
+  }
   return data;
 });

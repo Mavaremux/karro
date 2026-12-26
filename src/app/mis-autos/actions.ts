@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
-import { edicionSchema } from "@/lib/validators";
+import { columnasExtra, edicionSchema } from "@/lib/validators";
 
 /** Sesión e id verificados en el servidor: una Server Action es un endpoint público. */
 async function preparar(id: string) {
@@ -70,6 +70,7 @@ export async function actualizarVehiculo(id: string, datos: unknown): Promise<st
       ciudad: v.ciudad,
       descripcion: v.descripcion?.trim() || null,
       whatsapp: v.whatsapp,
+      ...columnasExtra(v),
     })
     .eq("id", id)
     .eq("user_id", userId)
@@ -79,6 +80,7 @@ export async function actualizarVehiculo(id: string, datos: unknown): Promise<st
     if (error) console.error("Editar:", error.code, error.message);
     return fallo;
   }
+  // Con "layout" cubre /, /mis-autos, /perfil y /autos/[id].
   revalidatePath("/", "layout");
   redirect(`/autos/${id}`);
 }

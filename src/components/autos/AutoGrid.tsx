@@ -81,7 +81,7 @@ export async function AutoGrid({ filtros, pagina }: { filtros: Filtros; pagina: 
     <div className="flex flex-col gap-4">
       <p className="text-xs text-mute">
         {total} {total === 1 ? "auto" : "autos"}
-        {filtros.vendedor && ` de ${vendedor ?? "este vendedor"}`}
+        {filtros.vendedor && ` de ${vendedor?.nombre ?? "este vendedor"}`}
       </p>
       <div className={REJILLA}>
         {data.map((auto) => (

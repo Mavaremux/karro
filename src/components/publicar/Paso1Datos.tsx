@@ -3,6 +3,8 @@ import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Chip } from "@/components/ui/Chip";
 import { Button } from "@/components/ui/Button";
+import { CamposEspecificacionesExtra } from "@/components/autos/CamposEspecificacionesExtra";
+import type { EspecificacionesExtra } from "@/types/vehiculo";
 
 export interface DatosVehiculoPaso1 {
   marca: string;
@@ -18,10 +20,12 @@ export interface DatosVehiculoPaso1 {
 interface Paso1Props {
   datos: Partial<DatosVehiculoPaso1>;
   onChange: (nuevosDatos: Partial<DatosVehiculoPaso1>) => void;
+  extras: EspecificacionesExtra;
+  onExtras: (cambio: Partial<EspecificacionesExtra>) => void;
   onSiguiente: () => void;
 }
 
-export function Paso1Datos({ datos, onChange, onSiguiente }: Paso1Props) {
+export function Paso1Datos({ datos, onChange, extras, onExtras, onSiguiente }: Paso1Props) {
   // Lista de años disponibles desde el máximo hacia atrás hasta 1950
   const anios = Array.from(
     { length: ANIO_MAX - ANIO_MIN + 1 },
@@ -156,6 +160,8 @@ export function Paso1Datos({ datos, onChange, onSiguiente }: Paso1Props) {
           ))}
         </div>
       </div>
+
+      <CamposEspecificacionesExtra valores={extras} onChange={onExtras} />
 
       {/* Botón Siguiente */}
       <Button

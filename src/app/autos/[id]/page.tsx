@@ -5,11 +5,21 @@ import { cache } from "react";
 import { Store } from "lucide-react";
 import { z } from "zod";
 import { BotonCompartir } from "@/components/autos/BotonCompartir";
+import { BotonComprar } from "@/components/autos/BotonComprar";
 import { BotonReportar } from "@/components/autos/BotonReportar";
-import { BotonWhatsApp } from "@/components/autos/BotonWhatsApp";
 import { FavoritoButton } from "@/components/autos/FavoritoButton";
 import { Galeria } from "@/components/autos/Galeria";
-import { COMBUSTIBLES, TRANSMISIONES } from "@/lib/constants";
+import { Avatar } from "@/components/perfil/Avatar";
+import {
+  AIRE_ACONDICIONADO,
+  CANTIDAD_DUENOS,
+  COMBUSTIBLES,
+  CONDICION_TAGS,
+  ESTADO_CAUCHOS,
+  LLAVES_OPCIONES,
+  PAPELES_OPCIONES,
+  TRANSMISIONES,
+} from "@/lib/constants";
 import { SIN_FILTROS, urlExplorar } from "@/lib/filtros";
 import { createClient, getUsuario } from "@/lib/supabase/server";
 import { formatearKm, formatearPrecio, urlImagen, urlWhatsApp } from "@/lib/utils";
@@ -27,7 +37,7 @@ const obtenerAuto = cache(async (id: string): Promise<Vehiculo | null> => {
   const { data, error } = await supabase
     .from("vehiculos")
     .select(
-      "id, user_id, marca, modelo, anio, precio_usd, km, transmision, combustible, ciudad, descripcion, whatsapp, imagenes, estado, created_at"
+      "id, user_id, marca, modelo, anio, precio_usd, km, transmision, combustible, ciudad, descripcion, whatsapp, imagenes, estado, created_at, estado_cauchos, aire_acondicionado, cantidad_duenos, papeles, llaves, color, placa_ultimo_digito, condicion_tags"
     )
     .eq("id", id)
     .maybeSingle<Vehiculo>();
@@ -37,6 +47,11 @@ const obtenerAuto = cache(async (id: string): Promise<Vehiculo | null> => {
   if (data.estado !== "activo" && (await getUsuario())?.id !== data.user_id) return null;
   return data;
 });
+
+/** Etiqueta en español de un valor guardado, o undefined si no se especificó. */
+function etiqueta(opciones: readonly { value: unknown; label: string }[], valor: unknown) {
+  return opciones.find((o) => o.value === valor)?.label;
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const auto = await obtenerAuto((await params).id);
@@ -92,14 +107,29 @@ export default async function FichaPage({ params }: Props) {
 
   const especificaciones = [
     ["Año", String(auto.anio)],
-    ["Kilometraje", formatearKm(auto.km)],
-    ["Transmisión", TRANSMISIONES.find((t) => t.value === auto.transmision)?.label],
-    ["Combustible", COMBUSTIBLES.find((c) => c.value === auto.combustible)?.label],
+    ["Kilometraje", auto.km !== null ? formatearKm(auto.km) : null],
+    ["Transmisión", etiqueta(TRANSMISIONES, auto.transmision)],
+    ["Combustible", etiqueta(COMBUSTIBLES, auto.combustible)],
     ["Ciudad", auto.ciudad],
-  ];
+    ["Cauchos", etiqueta(ESTADO_CAUCHOS, auto.estado_cauchos)],
+    ["Aire acondicionado", etiqueta(AIRE_ACONDICIONADO, auto.aire_acondicionado)],
+    ["Dueños anteriores", etiqueta(CANTIDAD_DUENOS, auto.cantidad_duenos)],
+    ["Papeles", etiqueta(PAPELES_OPCIONES, auto.papeles)],
+    ["Llaves", etiqueta(LLAVES_OPCIONES, auto.llaves)],
+    ["Color", auto.color],
+    ["Placa", auto.placa_ultimo_digito !== null ? `Termina en ${auto.placa_ultimo_digito}` : null],
+  ].filter(([, valor]) => valor);
+
+  const destacados = [
+    auto.cantidad_duenos === "1" && "Un solo dueño",
+    auto.papeles === "titulo_listo" && "Título listo",
+    auto.aire_acondicionado === "funciona" && "Aire acondicionado funciona",
+    auto.llaves === 2 && "2 llaves",
+    ...auto.condicion_tags.map((tag) => etiqueta(CONDICION_TAGS, tag)),
+  ].filter((texto): texto is string => Boolean(texto));
 
   return (
-    <article className={`mx-auto w-full max-w-2xl ${activo ? "pb-40" : ""}`}>
+    <article className="mx-auto w-full max-w-2xl">
       <Galeria fotos={fotos} titulo={nombre} />
 
       <div className="flex flex-col gap-4 px-4 py-4">
@@ -118,25 +148,24 @@ export default async function FichaPage({ params }: Props) {
           {activo && (
             <FavoritoButton id={auto.id} nombre={nombre} className="border border-line bg-card" />
           )}
-          {activo && esDueno && (
-            <Link
-              href={`/mis-autos/${auto.id}/editar`}
-              className="flex min-h-[44px] items-center rounded-xl border border-line px-3.5 text-sm font-bold text-fg active:bg-card-2"
-            >
-              Editar
-            </Link>
-          )}
         </div>
 
         {concesionario && (
           <div className="flex flex-col rounded-xl border border-line bg-card px-3.5 pt-3">
-            <span className="flex items-center gap-2 font-bold text-fg">
-              <Store size={18} className="shrink-0 text-brand" aria-hidden="true" />
-              <span className="min-w-0 break-words">{concesionario}</span>
-            </span>
-            {concesionario !== "Concesionario" && (
-              <span className="text-sm text-mute">Concesionario</span>
-            )}
+            <div className="flex items-center gap-3">
+              <Avatar
+                foto={concesionario.avatar}
+                inicial={concesionario.nombre.charAt(0)}
+                className="h-12 w-12 text-lg"
+              />
+              <div className="flex min-w-0 flex-col items-start gap-1">
+                <span className="max-w-full font-bold break-words text-fg">{concesionario.nombre}</span>
+                <span className="flex items-center gap-1.5 rounded-lg border border-brand/40 px-2 py-0.5 text-xs font-bold text-brand">
+                  <Store size={14} aria-hidden="true" />
+                  Concesionario
+                </span>
+              </div>
+            </div>
             <Link
               href={urlExplorar({ ...SIN_FILTROS, vendedor: auto.user_id })}
               className="flex min-h-[44px] items-center text-sm font-bold text-brand"
@@ -150,10 +179,20 @@ export default async function FichaPage({ params }: Props) {
           {especificaciones.map(([etiqueta, valor]) => (
             <div key={etiqueta} className="flex justify-between gap-4 px-3.5 py-3 text-sm">
               <dt className="text-mute">{etiqueta}</dt>
-              <dd className="text-right font-bold text-fg">{valor ?? "Sin especificar"}</dd>
+              <dd className="min-w-0 text-right font-bold break-words text-fg">{valor}</dd>
             </div>
           ))}
         </dl>
+
+        {destacados.length > 0 && (
+          <ul aria-label="Detalles de confianza" className="flex flex-wrap gap-2">
+            {destacados.map((texto) => (
+              <li key={texto} className="rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs font-bold text-fg">
+                {texto}
+              </li>
+            ))}
+          </ul>
+        )}
 
         {auto.descripcion && (
           <p className="text-sm whitespace-pre-line break-words text-fg">{auto.descripcion}</p>
@@ -162,19 +201,26 @@ export default async function FichaPage({ params }: Props) {
         {activo && !esDueno && <BotonReportar id={auto.id} />}
       </div>
 
+      {/* sticky y no fixed: al llegar al final queda en su sitio y no tapa el Footer. */}
       {activo && (
-        <div className="fixed inset-x-0 bottom-(--nav-alto) z-40 border-t border-line bg-ink px-4 py-3">
-          <div className="mx-auto max-w-2xl">
-            {numero.success ? (
-              <BotonWhatsApp
-                href={urlWhatsApp(numero.data, `Hola, vi tu ${nombre} en KARRO. ¿Sigue disponible?`)}
-              />
-            ) : (
-              <p className="py-3 text-center text-sm text-mute">
-                Este vendedor no dejó un número de WhatsApp válido.
-              </p>
-            )}
-          </div>
+        <div className="sticky bottom-(--nav-alto) z-30 border-t border-line bg-ink px-4 py-3">
+          {esDueno ? (
+            <Link
+              href={`/mis-autos/${auto.id}/editar`}
+              className="flex min-h-[48px] items-center justify-center rounded-xl border border-line bg-card font-bold text-fg active:bg-card-2"
+            >
+              Editar publicación
+            </Link>
+          ) : (
+            <BotonComprar
+              resumen={`${nombre} · ${formatearPrecio(auto.precio_usd)}`}
+              whatsapp={
+                numero.success
+                  ? urlWhatsApp(numero.data, `Hola, vi tu ${nombre} en KARRO. ¿Sigue disponible?`)
+                  : null
+              }
+            />
+          )}
         </div>
       )}
     </article>

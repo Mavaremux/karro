@@ -8,7 +8,8 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { CIUDADES, COMBUSTIBLES, TRANSMISIONES } from "@/lib/constants";
-import type { Vehiculo } from "@/types/vehiculo";
+import type { EspecificacionesExtra, Vehiculo } from "@/types/vehiculo";
+import { CamposEspecificacionesExtra } from "./CamposEspecificacionesExtra";
 
 export type AutoEditable = Pick<
   Vehiculo,
@@ -23,7 +24,8 @@ export type AutoEditable = Pick<
   | "ciudad"
   | "descripcion"
   | "whatsapp"
->;
+> &
+  EspecificacionesExtra;
 
 const SIN_ESPECIFICAR = { value: "", label: "Sin especificar" };
 
@@ -36,6 +38,16 @@ export function EditarForm({ auto }: { auto: AutoEditable }) {
     ciudad: auto.ciudad,
     whatsapp: auto.whatsapp,
     descripcion: auto.descripcion ?? "",
+  });
+  const [extras, setExtras] = useState<EspecificacionesExtra>({
+    estado_cauchos: auto.estado_cauchos,
+    aire_acondicionado: auto.aire_acondicionado,
+    cantidad_duenos: auto.cantidad_duenos,
+    papeles: auto.papeles,
+    llaves: auto.llaves,
+    color: auto.color,
+    placa_ultimo_digito: auto.placa_ultimo_digito,
+    condicion_tags: auto.condicion_tags,
   });
   const [error, setError] = useState<string | null>(null);
   const [pendiente, iniciar] = useTransition();
@@ -61,6 +73,7 @@ export function EditarForm({ auto }: { auto: AutoEditable }) {
             ciudad: campos.ciudad,
             whatsapp: campos.whatsapp,
             descripcion: campos.descripcion,
+            ...extras,
           })
         );
       } catch (err) {
@@ -125,6 +138,10 @@ export function EditarForm({ auto }: { auto: AutoEditable }) {
         required
         value={campos.whatsapp}
         onChange={cambiar("whatsapp")}
+      />
+      <CamposEspecificacionesExtra
+        valores={extras}
+        onChange={(cambio) => setExtras((previo) => ({ ...previo, ...cambio }))}
       />
       <div className="flex flex-col gap-1.5">
         <label htmlFor="descripcion" className="text-xs font-semibold tracking-wider text-mute uppercase">

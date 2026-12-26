@@ -1,39 +1,56 @@
 import Link from "next/link";
 import { obtenerMiPerfil } from "@/lib/perfil";
 import { getUsuario } from "@/lib/supabase/server";
-import { TRANSFORMACION_AVATAR, TRANSFORMACION_BANNER, urlImagen } from "@/lib/utils";
+import { TRANSFORMACION_AVATAR_MINI, TRANSFORMACION_BANNER, urlImagen } from "@/lib/utils";
 import { MenuUsuario } from "./MenuUsuario";
+import { ModalConcesionarios } from "./ModalConcesionarios";
 
 // Server Component: el estado de sesión llega resuelto en el HTML, sin parpadeos.
 export async function Header() {
   const user = await getUsuario();
+  // Sin fila en perfiles se degrada a la inicial y el correo abreviado.
   const perfil = await obtenerMiPerfil();
 
   return (
-    <header className="sticky top-0 z-40 flex h-14 items-center justify-between gap-4 border-b border-line bg-ink px-4">
-      <Link
-        href="/"
-        className="flex min-h-[44px] items-center text-xl font-bold tracking-tight"
-      >
-        <span className="text-fg">KAR</span>
-        <span className="text-brand">RO</span>
-      </Link>
-
-      {user ? (
-        <MenuUsuario
-          correo={user.email ?? ""}
-          nombre={perfil?.nombre_publico ?? null}
-          avatar={urlImagen(perfil?.avatar_url, TRANSFORMACION_AVATAR)}
-          banner={urlImagen(perfil?.banner_url, TRANSFORMACION_BANNER)}
-        />
-      ) : (
+    <header className="sticky top-0 z-40 border-b border-white/10">
+      {/* El vidrio va en su propia capa: dentro de un padre con blur, el del menú no funcionaría. */}
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 -z-10 bg-ink supports-[backdrop-filter:blur(1px)]:bg-ink/70 supports-[backdrop-filter:blur(1px)]:backdrop-blur-md supports-[backdrop-filter:blur(1px)]:backdrop-saturate-150"
+      />
+      <div className="flex h-14 items-center justify-between gap-3 px-4 whitespace-nowrap">
         <Link
-          href="/login"
-          className="flex min-h-[44px] items-center rounded-xl bg-brand px-4 text-sm font-bold text-black active:bg-brand-hover"
+          href="/"
+          className="flex min-h-[44px] shrink-0 items-center text-xl font-bold tracking-tight"
         >
-          Iniciar sesión
+          <span className="text-fg">KAR</span>
+          <span className="text-brand">RO</span>
         </Link>
-      )}
+
+        <div className="flex min-w-0 items-center gap-2">
+          <ModalConcesionarios className="hidden min-h-[44px] shrink-0 items-center rounded-xl border border-white/10 bg-white/[0.03] px-3.5 text-sm font-bold text-fg hover:bg-white/10 sm:inline-flex">
+            <span className="md:hidden">Concesionarios</span>
+            <span className="hidden md:inline">KARRO para concesionarios</span>
+          </ModalConcesionarios>
+
+          {user ? (
+            <MenuUsuario
+              correo={user.email ?? ""}
+              nombre={perfil?.nombre_publico ?? null}
+              concesionario={perfil?.tipo === "concesionario"}
+              avatar={urlImagen(perfil?.avatar_url, TRANSFORMACION_AVATAR_MINI)}
+              banner={urlImagen(perfil?.banner_url, TRANSFORMACION_BANNER)}
+            />
+          ) : (
+            <Link
+              href="/login"
+              className="flex min-h-[44px] shrink-0 items-center rounded-xl bg-brand px-4 text-sm font-bold text-black active:bg-brand-hover"
+            >
+              Iniciar sesión
+            </Link>
+          )}
+        </div>
+      </div>
     </header>
   );
 }

@@ -1,5 +1,18 @@
 import { z } from "zod";
-import { CLAVE_MIN, MAX_BIO, MAX_DETALLE_REPORTE, MAX_NOMBRE_PUBLICO } from "@/lib/constants";
+import {
+  AIRE_ACONDICIONADO,
+  CANTIDAD_DUENOS,
+  CLAVE_MIN,
+  CONDICION_TAGS,
+  ESTADO_CAUCHOS,
+  LLAVES_OPCIONES,
+  MAX_BIO,
+  MAX_COLOR,
+  MAX_DETALLE_REPORTE,
+  MAX_NOMBRE_PUBLICO,
+  PAPELES_OPCIONES,
+} from "@/lib/constants";
+import type { EspecificacionesExtra } from "@/types/vehiculo";
 
 /**
  * Validador estricto para URLs de Cloudinary:
@@ -45,8 +58,54 @@ export const whatsappSchema = z
   .transform(normalizarWhatsApp)
   .pipe(z.string().regex(/^[1-9]\d{9,14}$/, "Escribe el WhatsApp completo: 0424 1234567"));
 
+/** Vacío o ausente equivale a "sin especificar" (null en la base). */
+const vacioANull = (v: unknown) =>
+  v === undefined || (typeof v === "string" && v.trim() === "") ? null : v;
+
+const extrasSchema = z.object({
+  estado_cauchos: z.preprocess(vacioANull, z.enum(ESTADO_CAUCHOS.map((o) => o.value)).nullable()),
+  aire_acondicionado: z.preprocess(vacioANull, z.enum(AIRE_ACONDICIONADO.map((o) => o.value)).nullable()),
+  cantidad_duenos: z.preprocess(vacioANull, z.enum(CANTIDAD_DUENOS.map((o) => o.value)).nullable()),
+  papeles: z.preprocess(vacioANull, z.enum(PAPELES_OPCIONES.map((o) => o.value)).nullable()),
+  llaves: z.preprocess(vacioANull, z.literal(LLAVES_OPCIONES.map((o) => o.value)).nullable()),
+  color: z.preprocess(
+    vacioANull,
+    z
+      .string()
+      .trim()
+      .min(2, "Escribe el color completo")
+      .max(MAX_COLOR, `El color admite hasta ${MAX_COLOR} caracteres`)
+      // Tres dígitos seguidos no son un color: evita que alguien pegue la placa aquí.
+      .regex(/^(?!.*\d{3})/, "Escribe solo el color, nunca la placa")
+      .nullable()
+  ),
+  placa_ultimo_digito: z.preprocess(
+    vacioANull,
+    z.number({ error: "Usa solo el último dígito de la placa" }).int().min(0).max(9).nullable()
+  ),
+  condicion_tags: z
+    .array(z.enum(CONDICION_TAGS.map((o) => o.value)))
+    .max(CONDICION_TAGS.length, "Demasiadas condiciones")
+    .refine((tags) => new Set(tags).size === tags.length, "Hay condiciones repetidas")
+    .default([]),
+});
+
+/** Columnas de 003, nombradas una a una para no escribir nada que no esté aquí. */
+export function columnasExtra(v: EspecificacionesExtra): EspecificacionesExtra {
+  return {
+    estado_cauchos: v.estado_cauchos,
+    aire_acondicionado: v.aire_acondicionado,
+    cantidad_duenos: v.cantidad_duenos,
+    papeles: v.papeles,
+    llaves: v.llaves,
+    color: v.color,
+    placa_ultimo_digito: v.placa_ultimo_digito,
+    condicion_tags: v.condicion_tags,
+  };
+}
+
 /** Esquema zod para validar el formulario completo de publicación */
-export const vehiculoSchema = z.object({
+export const vehiculoSchema = extrasSchema.extend({
   marca: z.string().min(1, "Selecciona una marca"),
   modelo: z.string().trim().min(1, "Escribe el modelo").max(60, "El modelo admite hasta 60 caracteres"),
   anio: z
@@ -92,6 +151,14 @@ export const edicionSchema = vehiculoSchema.pick({
   ciudad: true,
   descripcion: true,
   whatsapp: true,
+  estado_cauchos: true,
+  aire_acondicionado: true,
+  cantidad_duenos: true,
+  papeles: true,
+  llaves: true,
+  color: true,
+  placa_ultimo_digito: true,
+  condicion_tags: true,
 });
 
 export const reporteSchema = z.object({
@@ -133,23 +200,21 @@ export const nuevaClaveSchema = z
   .object({ clave: claveNuevaSchema, confirmacion: z.string() })
   .refine(coinciden, NO_COINCIDEN);
 
-/**
- * Edición parcial del perfil: solo se guarda lo que llega. Zod descarta
- * cualquier otra clave (tipo, id…), y la base tampoco permite escribirlas.
- */
+/** Zod descarta cualquier otra clave (tipo, id…), y la base tampoco permite escribirlas. */
 export const perfilSchema = z.object({
-  nombre_publico: z
-    .string()
-    .trim()
-    .max(MAX_NOMBRE_PUBLICO, `El nombre admite hasta ${MAX_NOMBRE_PUBLICO} caracteres`)
-    .transform((v) => v || null)
-    .optional(),
-  bio: z
-    .string()
-    .trim()
-    .max(MAX_BIO, `La descripción admite hasta ${MAX_BIO} caracteres`)
-    .transform((v) => v || null)
-    .optional(),
-  avatar_url: cloudinaryUrlSchema.optional(),
-  banner_url: cloudinaryUrlSchema.optional(),
+  nombre_publico: z.preprocess(
+    vacioANull,
+    z
+      .string()
+      .trim()
+      .min(2, "El nombre debe tener al menos 2 letras")
+      .max(MAX_NOMBRE_PUBLICO, `El nombre admite hasta ${MAX_NOMBRE_PUBLICO} caracteres`)
+      .nullable()
+  ),
+  bio: z.preprocess(
+    vacioANull,
+    z.string().trim().max(MAX_BIO, `La descripción admite hasta ${MAX_BIO} caracteres`).nullable()
+  ),
+  avatar_url: cloudinaryUrlSchema.max(500).nullable(),
+  banner_url: cloudinaryUrlSchema.max(500).nullable(),
 });

@@ -46,4 +46,6 @@ export function urlImagen(url: string | null | undefined, transformacion: string
 }
 
 export const TRANSFORMACION_AVATAR = "f_auto,q_auto,c_fill,g_auto,w_256,h_256";
+/** Header y menú: hasta 48px en pantallas de doble densidad. */
+export const TRANSFORMACION_AVATAR_MINI = "f_auto,q_auto,c_fill,g_auto,w_96,h_96";
 export const TRANSFORMACION_BANNER = "f_auto,q_auto,c_fill,g_auto,w_1344,h_448";
