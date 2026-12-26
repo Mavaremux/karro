@@ -34,3 +34,16 @@ export const COMBUSTIBLES = [
 /** Rango exacto de schema.sql: anio between 1950 and 2100 */
 export const ANIO_MIN = 1950;
 export const ANIO_MAX = new Date().getFullYear() + 1;
+
+/** Mismos valores que el CHECK de 004_reportes.sql */
+export const MOTIVOS_REPORTE = [
+  { value: "estafa", label: "Parece una estafa" },
+  { value: "datos_falsos", label: "Los datos o las fotos son falsos" },
+  { value: "ya_vendido", label: "Ya se vendió" },
+  { value: "otro", label: "Otro motivo" },
+] as const;
+
+export const MAX_DETALLE_REPORTE = 300;
+
+/** Los ids viajan en la URL al filtrar: el tope la mantiene en un largo seguro. */
+export const MAX_FAVORITOS = 60;

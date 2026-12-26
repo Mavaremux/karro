@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState, useTransition } from "react";
 import { unstable_rethrow } from "next/navigation";
 import { eliminarVehiculo, marcarVendido } from "@/app/mis-autos/actions";
@@ -49,15 +50,23 @@ export function AccionesVehiculo({ id, vendido }: { id: string; vendido: boolean
           </div>
         </>
       ) : (
-        <div className="flex gap-2">
+        <div className="grid grid-cols-2 gap-2">
           {!vendido && (
-            <Button className="flex-1" disabled={pendiente} onClick={() => setConfirmando("vendido")}>
+            <Button className="col-span-2" disabled={pendiente} onClick={() => setConfirmando("vendido")}>
               Marcar como vendido
             </Button>
           )}
+          {!vendido && (
+            <Link
+              href={`/mis-autos/${id}/editar`}
+              className="flex min-h-[44px] items-center justify-center rounded-xl border border-line text-sm font-bold text-fg active:bg-card-2"
+            >
+              Editar
+            </Link>
+          )}
           <Button
             variant="secondary"
-            className="flex-1 text-bad"
+            className={vendido ? "col-span-2 text-bad" : "text-bad"}
             disabled={pendiente}
             onClick={() => setConfirmando("eliminar")}
           >

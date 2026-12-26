@@ -27,7 +27,7 @@ export function BottomNav() {
         </div>
 
         {/* Mis autos */}
-        <NavItem href="/mis-autos" label="Mis autos" icon={Car} active={pathname === "/mis-autos"} />
+        <NavItem href="/mis-autos" label="Mis autos" icon={Car} active={pathname.startsWith("/mis-autos")} />
       </div>
     </nav>
   );

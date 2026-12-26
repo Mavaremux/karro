@@ -1,14 +1,20 @@
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { Store } from "lucide-react";
 import { z } from "zod";
+import { BotonCompartir } from "@/components/autos/BotonCompartir";
+import { BotonReportar } from "@/components/autos/BotonReportar";
 import { BotonWhatsApp } from "@/components/autos/BotonWhatsApp";
+import { FavoritoButton } from "@/components/autos/FavoritoButton";
 import { Galeria } from "@/components/autos/Galeria";
 import { COMBUSTIBLES, TRANSMISIONES } from "@/lib/constants";
+import { SIN_FILTROS, urlExplorar } from "@/lib/filtros";
 import { createClient, getUsuario } from "@/lib/supabase/server";
 import { formatearKm, formatearPrecio, urlImagen, urlWhatsApp } from "@/lib/utils";
 import { whatsappSchema } from "@/lib/validators";
+import { obtenerConcesionario } from "@/lib/vendedores";
 import type { Vehiculo } from "@/types/vehiculo";
 
 type Props = { params: Promise<{ id: string }> };
@@ -31,20 +37,6 @@ const obtenerAuto = cache(async (id: string): Promise<Vehiculo | null> => {
   if (data.estado !== "activo" && (await getUsuario())?.id !== data.user_id) return null;
   return data;
 });
-
-/** Nombre comercial si el vendedor es concesionario (vista 002, sin datos privados). */
-async function obtenerConcesionario(userId: string): Promise<string | null> {
-  const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("perfiles_publicos")
-    .select("tipo, nombre_comercial")
-    .eq("id", userId)
-    .maybeSingle<{ tipo: string; nombre_comercial: string | null }>();
-
-  // Sin la vista la ficha funciona igual, solo que sin insignia.
-  if (error || data?.tipo !== "concesionario") return null;
-  return data.nombre_comercial?.trim() || "Concesionario";
-}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const auto = await obtenerAuto((await params).id);
@@ -85,7 +77,11 @@ export default async function FichaPage({ params }: Props) {
   const auto = await obtenerAuto((await params).id);
   if (!auto) notFound();
 
-  const concesionario = await obtenerConcesionario(auto.user_id);
+  const [concesionario, usuario] = await Promise.all([
+    obtenerConcesionario(auto.user_id),
+    getUsuario(),
+  ]);
+  const esDueno = usuario?.id === auto.user_id;
   const nombre = `${auto.marca} ${auto.modelo} ${auto.anio}`;
   const activo = auto.estado === "activo";
   // Un número mal guardado no debe producir un wa.me roto.
@@ -115,13 +111,40 @@ export default async function FichaPage({ params }: Props) {
               Vendido
             </span>
           )}
-          {concesionario && (
-            <span className="flex items-center gap-1.5 self-start rounded-lg border border-brand/40 px-2 py-1 text-xs font-bold text-brand">
-              <Store size={14} aria-hidden="true" />
-              {concesionario}
-            </span>
+        </div>
+
+        <div className="flex gap-2">
+          <BotonCompartir titulo={nombre} />
+          {activo && (
+            <FavoritoButton id={auto.id} nombre={nombre} className="border border-line bg-card" />
+          )}
+          {activo && esDueno && (
+            <Link
+              href={`/mis-autos/${auto.id}/editar`}
+              className="flex min-h-[44px] items-center rounded-xl border border-line px-3.5 text-sm font-bold text-fg active:bg-card-2"
+            >
+              Editar
+            </Link>
           )}
         </div>
+
+        {concesionario && (
+          <div className="flex flex-col rounded-xl border border-line bg-card px-3.5 pt-3">
+            <span className="flex items-center gap-2 font-bold text-fg">
+              <Store size={18} className="shrink-0 text-brand" aria-hidden="true" />
+              <span className="min-w-0 break-words">{concesionario}</span>
+            </span>
+            {concesionario !== "Concesionario" && (
+              <span className="text-sm text-mute">Concesionario</span>
+            )}
+            <Link
+              href={urlExplorar({ ...SIN_FILTROS, vendedor: auto.user_id })}
+              className="flex min-h-[44px] items-center text-sm font-bold text-brand"
+            >
+              Ver más autos de este vendedor
+            </Link>
+          </div>
+        )}
 
         <dl className="divide-y divide-line rounded-xl border border-line bg-card">
           {especificaciones.map(([etiqueta, valor]) => (
@@ -135,6 +158,8 @@ export default async function FichaPage({ params }: Props) {
         {auto.descripcion && (
           <p className="text-sm whitespace-pre-line break-words text-fg">{auto.descripcion}</p>
         )}
+
+        {activo && !esDueno && <BotonReportar id={auto.id} />}
       </div>
 
       {activo && (

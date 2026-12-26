@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { MAX_DETALLE_REPORTE } from "@/lib/constants";
 
 /**
  * Validador estricto para URLs de Cloudinary:
@@ -78,3 +79,27 @@ export const vehiculoSchema = z.object({
 });
 
 export type VehiculoForm = z.infer<typeof vehiculoSchema>;
+
+/**
+ * Lo único que el dueño puede editar. Zod descarta cualquier otra clave
+ * (user_id, estado, imagenes…), así que nunca llega al update.
+ */
+export const edicionSchema = vehiculoSchema.pick({
+  precio_usd: true,
+  km: true,
+  transmision: true,
+  combustible: true,
+  ciudad: true,
+  descripcion: true,
+  whatsapp: true,
+});
+
+export const reporteSchema = z.object({
+  vehiculo_id: z.uuid("Este anuncio no es válido"),
+  motivo: z.enum(["estafa", "datos_falsos", "ya_vendido", "otro"], { error: "Elige un motivo" }),
+  detalle: z
+    .string()
+    .trim()
+    .max(MAX_DETALLE_REPORTE, `El detalle admite hasta ${MAX_DETALLE_REPORTE} caracteres`)
+    .optional(),
+});

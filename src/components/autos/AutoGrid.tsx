@@ -1,7 +1,16 @@
 import Link from "next/link";
 import { Skeleton } from "@/components/ui/Skeleton";
-import { POR_PAGINA, urlExplorar, type Filtros } from "@/lib/filtros";
+import {
+  ORDENES,
+  POR_PAGINA,
+  SIN_FILTROS,
+  condicionesBusqueda,
+  hayFiltros,
+  urlExplorar,
+  type Filtros,
+} from "@/lib/filtros";
 import { createClient } from "@/lib/supabase/server";
+import { obtenerConcesionario } from "@/lib/vendedores";
 import { AutoCard, type AutoResumen } from "./AutoCard";
 
 const REJILLA = "grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4";
@@ -19,11 +28,21 @@ export async function AutoGrid({ filtros, pagina }: { filtros: Filtros; pagina: 
   if (filtros.precio_max) consulta = consulta.lte("precio_usd", Number(filtros.precio_max));
   if (filtros.anio) consulta = consulta.gte("anio", Number(filtros.anio));
 
-  const { data, count, error } = await consulta
-    .order("created_at", { ascending: false })
-    .order("id")
-    .range(0, pagina * POR_PAGINA - 1)
-    .returns<AutoResumen[]>();
+  if (filtros.vendedor) consulta = consulta.eq("user_id", filtros.vendedor);
+  if (filtros.favoritos) consulta = consulta.in("id", filtros.favoritos.split(","));
+  for (const condicion of condicionesBusqueda(filtros.q)) consulta = consulta.or(condicion);
+
+  const orden = ORDENES.find((o) => o.value === filtros.orden) ?? ORDENES[0];
+
+  const [{ data, count, error }, vendedor] = await Promise.all([
+    consulta
+      // Los autos sin kilometraje van al final, no como si tuvieran 0 km.
+      .order(orden.columna, { ascending: orden.asc, nullsFirst: false })
+      .order("id")
+      .range(0, pagina * POR_PAGINA - 1)
+      .returns<AutoResumen[]>(),
+    filtros.vendedor ? obtenerConcesionario(filtros.vendedor) : null,
+  ]);
 
   if (error) {
     console.error("Explorar:", error.code, error.message);
@@ -37,13 +56,19 @@ export async function AutoGrid({ filtros, pagina }: { filtros: Filtros; pagina: 
   }
 
   if (data.length === 0) {
-    const filtrado = Object.values(filtros).some(Boolean);
+    const filtrado = hayFiltros(filtros);
     return (
       <Aviso
-        titulo={filtrado ? "Ningún auto con esos filtros" : "Todavía no hay autos publicados"}
-        texto={filtrado ? "Prueba con menos filtros." : "Sé el primero en publicar el tuyo."}
+        titulo={
+          filtros.q
+            ? `Ningún auto para “${filtros.q}”`
+            : filtrado
+              ? "Ningún auto con esos filtros"
+              : "Todavía no hay autos publicados"
+        }
+        texto={filtrado ? "Prueba con otra búsqueda o con menos filtros." : "Sé el primero en publicar el tuyo."}
       >
-        <Link href={filtrado ? "/" : "/publicar"} className="flex min-h-[44px] items-center px-3 font-bold text-brand">
+        <Link href={filtrado ? urlExplorar({ ...SIN_FILTROS, orden: filtros.orden }) : "/publicar"} className="flex min-h-[44px] items-center px-3 font-bold text-brand">
           {filtrado ? "Limpiar filtros" : "Publicar mi auto"}
         </Link>
       </Aviso>
@@ -56,6 +81,7 @@ export async function AutoGrid({ filtros, pagina }: { filtros: Filtros; pagina: 
     <div className="flex flex-col gap-4">
       <p className="text-xs text-mute">
         {total} {total === 1 ? "auto" : "autos"}
+        {filtros.vendedor && ` de ${vendedor ?? "este vendedor"}`}
       </p>
       <div className={REJILLA}>
         {data.map((auto) => (

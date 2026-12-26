@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
+import { edicionSchema } from "@/lib/validators";
 
 /** Sesión e id verificados en el servidor: una Server Action es un endpoint público. */
 async function preparar(id: string) {
@@ -48,4 +49,36 @@ export async function eliminarVehiculo(id: string): Promise<string | null> {
   if (error || data.length === 0) return fallo;
   revalidatePath("/", "layout");
   return null;
+}
+
+export async function actualizarVehiculo(id: string, datos: unknown): Promise<string | null> {
+  const { supabase, userId, idValido } = await preparar(id);
+  const fallo = "No se pudieron guardar los cambios. Reintenta.";
+  if (!idValido) return fallo;
+
+  const cambios = edicionSchema.safeParse(datos);
+  if (!cambios.success) return cambios.error.issues[0].message;
+  const v = cambios.data;
+
+  const { data, error } = await supabase
+    .from("vehiculos")
+    .update({
+      precio_usd: v.precio_usd,
+      km: v.km ?? null,
+      transmision: v.transmision ?? null,
+      combustible: v.combustible ?? null,
+      ciudad: v.ciudad,
+      descripcion: v.descripcion?.trim() || null,
+      whatsapp: v.whatsapp,
+    })
+    .eq("id", id)
+    .eq("user_id", userId)
+    .select("id");
+
+  if (error || data.length === 0) {
+    if (error) console.error("Editar:", error.code, error.message);
+    return fallo;
+  }
+  revalidatePath("/", "layout");
+  redirect(`/autos/${id}`);
 }
