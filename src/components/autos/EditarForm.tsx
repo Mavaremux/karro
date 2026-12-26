@@ -8,8 +8,11 @@ import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { CIUDADES, COMBUSTIBLES, TRANSMISIONES } from "@/lib/constants";
+import { enfocarPrimerError } from "@/lib/utils";
+import { edicionSchema, erroresPorCampo } from "@/lib/validators";
 import type { EspecificacionesExtra, Vehiculo } from "@/types/vehiculo";
 import { CamposEspecificacionesExtra } from "./CamposEspecificacionesExtra";
+import { OrdenadorFotos } from "./OrdenadorFotos";
 
 export type AutoEditable = Pick<
   Vehiculo,
@@ -24,6 +27,7 @@ export type AutoEditable = Pick<
   | "ciudad"
   | "descripcion"
   | "whatsapp"
+  | "imagenes"
 > &
   EspecificacionesExtra;
 
@@ -49,6 +53,9 @@ export function EditarForm({ auto }: { auto: AutoEditable }) {
     placa_ultimo_digito: auto.placa_ultimo_digito,
     condicion_tags: auto.condicion_tags,
   });
+  const [fotos, setFotos] = useState(auto.imagenes);
+  const ordenCambiado = fotos.some((url, i) => url !== auto.imagenes[i]);
+  const [intentado, setIntentado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pendiente, iniciar] = useTransition();
 
@@ -57,25 +64,39 @@ export function EditarForm({ auto }: { auto: AutoEditable }) {
     (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
       setCampos((previo) => ({ ...previo, [clave]: e.target.value }));
 
-  function guardar(e: React.FormEvent) {
+  const datos = {
+    precio_usd: campos.precio ? Number(campos.precio) : undefined,
+    km: campos.km ? Number(campos.km) : undefined,
+    transmision: campos.transmision || undefined,
+    combustible: campos.combustible || undefined,
+    ciudad: campos.ciudad,
+    whatsapp: campos.whatsapp,
+    descripcion: campos.descripcion,
+    ...extras,
+    imagenes: ordenCambiado ? fotos : undefined,
+  };
+  // Los errores aparecen al primer intento y desde ahí se corrigen en vivo.
+  const { success: valido, error: invalido } = edicionSchema.safeParse(datos);
+  const errores = intentado ? erroresPorCampo(invalido) : {};
+  const mensaje =
+    error ??
+    (intentado && !valido
+      ? (errores.imagenes ?? errores.descripcion ?? "Revisa los campos marcados en rojo.")
+      : null);
+
+  function guardar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (pendiente) return;
     setError(null);
+    if (!valido) {
+      setIntentado(true);
+      enfocarPrimerError(e.currentTarget);
+      return;
+    }
     iniciar(async () => {
       try {
         // Si todo sale bien, la acción redirige a la ficha con los datos nuevos.
-        setError(
-          await actualizarVehiculo(auto.id, {
-            precio_usd: campos.precio ? Number(campos.precio) : undefined,
-            km: campos.km ? Number(campos.km) : undefined,
-            transmision: campos.transmision || undefined,
-            combustible: campos.combustible || undefined,
-            ciudad: campos.ciudad,
-            whatsapp: campos.whatsapp,
-            descripcion: campos.descripcion,
-            ...extras,
-          })
-        );
+        setError(await actualizarVehiculo(auto.id, datos));
       } catch (err) {
         unstable_rethrow(err);
         setError("Sin conexión. Reintenta.");
@@ -84,10 +105,16 @@ export function EditarForm({ auto }: { auto: AutoEditable }) {
   }
 
   return (
-    <form onSubmit={guardar} className="flex flex-col gap-5 rounded-xl border border-line bg-card p-4">
+    <form
+      noValidate
+      onSubmit={guardar}
+      className="flex flex-col gap-5 rounded-xl border border-line bg-card p-4"
+    >
+      <OrdenadorFotos fotos={fotos} onChange={setFotos} cambiado={ordenCambiado} />
       <div className="grid grid-cols-2 gap-4">
         <Input
           id="precio"
+          error={errores.precio_usd}
           label="Precio (USD) *"
           type="number"
           inputMode="numeric"
@@ -98,6 +125,7 @@ export function EditarForm({ auto }: { auto: AutoEditable }) {
         />
         <Input
           id="km"
+          error={errores.km}
           label="Kilometraje"
           type="number"
           inputMode="numeric"
@@ -124,6 +152,7 @@ export function EditarForm({ auto }: { auto: AutoEditable }) {
       </div>
       <Select
         id="ciudad"
+        error={errores.ciudad}
         label="Ciudad *"
         required
         options={CIUDADES}
@@ -132,6 +161,7 @@ export function EditarForm({ auto }: { auto: AutoEditable }) {
       />
       <Input
         id="whatsapp"
+        error={errores.whatsapp}
         label="WhatsApp *"
         type="tel"
         inputMode="tel"
@@ -141,6 +171,7 @@ export function EditarForm({ auto }: { auto: AutoEditable }) {
       />
       <CamposEspecificacionesExtra
         valores={extras}
+        errores={errores}
         onChange={(cambio) => setExtras((previo) => ({ ...previo, ...cambio }))}
       />
       <div className="flex flex-col gap-1.5">
@@ -157,9 +188,9 @@ export function EditarForm({ auto }: { auto: AutoEditable }) {
         />
         <span className="text-right text-xs text-mute tabular-nums">{campos.descripcion.length}/500</span>
       </div>
-      {error && (
+      {mensaje && (
         <p role="alert" className="rounded-xl border border-bad/30 bg-bad/10 p-3.5 text-sm text-bad">
-          {error}
+          {mensaje}
         </p>
       )}
       <div className="grid grid-cols-2 gap-2">

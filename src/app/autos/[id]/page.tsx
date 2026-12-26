@@ -117,16 +117,13 @@ export default async function FichaPage({ params }: Props) {
     ["Papeles", etiqueta(PAPELES_OPCIONES, auto.papeles)],
     ["Llaves", etiqueta(LLAVES_OPCIONES, auto.llaves)],
     ["Color", auto.color],
-    ["Placa", auto.placa_ultimo_digito !== null ? `Termina en ${auto.placa_ultimo_digito}` : null],
+    ["Placa", auto.placa_ultimo_digito ? `Termina en ${auto.placa_ultimo_digito}` : null],
   ].filter(([, valor]) => valor);
 
-  const destacados = [
-    auto.cantidad_duenos === "1" && "Un solo dueño",
-    auto.papeles === "titulo_listo" && "Título listo",
-    auto.aire_acondicionado === "funciona" && "Aire acondicionado funciona",
-    auto.llaves === 2 && "2 llaves",
-    ...auto.condicion_tags.map((tag) => etiqueta(CONDICION_TAGS, tag)),
-  ].filter((texto): texto is string => Boolean(texto));
+  // Solo lo que la tabla de arriba no dice ya.
+  const destacados = auto.condicion_tags
+    .map((tag) => etiqueta(CONDICION_TAGS, tag))
+    .filter((texto) => texto !== undefined);
 
   return (
     <article className="mx-auto w-full max-w-2xl">
@@ -185,7 +182,7 @@ export default async function FichaPage({ params }: Props) {
         </dl>
 
         {destacados.length > 0 && (
-          <ul aria-label="Detalles de confianza" className="flex flex-wrap gap-2">
+          <ul aria-label="Condición" className="flex flex-wrap gap-2">
             {destacados.map((texto) => (
               <li key={texto} className="rounded-lg border border-line bg-card px-2.5 py-1.5 text-xs font-bold text-fg">
                 {texto}

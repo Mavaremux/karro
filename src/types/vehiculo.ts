@@ -9,7 +9,10 @@ import type {
 
 type Valor<T extends readonly { value: unknown }[]> = T[number]["value"];
 
-/** Columnas opcionales de 003_especificaciones_extra.sql */
+/**
+ * Columnas de 003 y 006. En la base admiten null por los anuncios viejos;
+ * al publicar o editar, Zod exige todas menos la placa y condicion_tags.
+ */
 export type EspecificacionesExtra = {
   estado_cauchos: Valor<typeof ESTADO_CAUCHOS> | null;
   aire_acondicionado: Valor<typeof AIRE_ACONDICIONADO> | null;
@@ -17,11 +20,12 @@ export type EspecificacionesExtra = {
   papeles: Valor<typeof PAPELES_OPCIONES> | null;
   llaves: Valor<typeof LLAVES_OPCIONES> | null;
   color: string | null;
-  placa_ultimo_digito: number | null;
+  /** Un solo carácter: 0–9 o A–Z. */
+  placa_ultimo_digito: string | null;
   condicion_tags: Valor<typeof CONDICION_TAGS>[];
 };
 
-/** Tipo de la tabla vehiculos (espejo de schema.sql + 003) */
+/** Tipo de la tabla vehiculos (espejo de schema.sql + 003 + 006) */
 export type Vehiculo = EspecificacionesExtra & {
   id: string;
   user_id: string;

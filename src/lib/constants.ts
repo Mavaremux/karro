@@ -95,7 +95,4 @@ export const CONDICION_TAGS = [
   { value: "cauchos_originales", label: "Cauchos originales" },
 ] as const;
 
-/** Solo el último dígito: la placa completa nunca se pide ni se guarda. */
-export const DIGITOS_PLACA = Array.from({ length: 10 }, (_, i) => ({ value: i, label: String(i) }));
-
 export const MAX_COLOR = 30;

@@ -60,6 +60,8 @@ export function LoginForm({ destino, aviso, google, modoInicial }: LoginFormProp
   const [enviado, setEnviado] = useState<{ modo: ModoCorreo; correo: string } | null>(null);
   /** Correo con contraseña correcta pero sin verificar: habilita el reenvío. */
   const [sinVerificar, setSinVerificar] = useState<string | null>(null);
+  /** Lo ya escrito: cada vista monta su propio formulario y no debe perderlo. */
+  const [correoPrevio, setCorreoPrevio] = useState("");
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(aviso);
   const espera = useCooldown();
@@ -69,6 +71,8 @@ export function LoginForm({ destino, aviso, google, modoInicial }: LoginFormProp
   const bloqueado = cargando || (modo !== "entrar" && espera > 0);
 
   function cambiarModo(nuevo: Modo) {
+    const campo = document.getElementById("correo") as HTMLInputElement | null;
+    setCorreoPrevio(campo?.value ?? enviado?.correo ?? "");
     setModo(nuevo);
     setEnviado(null);
     setSinVerificar(null);
@@ -178,44 +182,47 @@ export function LoginForm({ destino, aviso, google, modoInicial }: LoginFormProp
   }
 
   const alerta = error && (
-    <p role="alert" className="rounded-xl border border-bad/30 bg-bad/10 p-3.5 text-sm text-bad">
+    <p role="alert" className="karro-enter-fast rounded-xl border border-bad/30 bg-bad/10 p-3.5 text-sm text-bad">
       {error}
     </p>
   );
 
   if (enviado) {
     return (
-      <div className="flex flex-col gap-4">
-        <MailCheck size={36} className="text-brand" aria-hidden="true" />
+      <div key="enviado" className="flex flex-col gap-4">
+        <MailCheck size={36} className="karro-enter text-brand" aria-hidden="true" />
         <div role="status" className="flex flex-col gap-2">
-          <h1 className="text-2xl font-bold text-fg">Revisa tu correo</h1>
-          <p className="font-bold break-all text-fg">{enviado.correo}</p>
-          <p className="text-sm text-mute">{ENVIADO[enviado.modo]}</p>
-          <p className="text-sm text-mute">
+          <h1 className="karro-enter text-2xl font-bold text-fg [--enter-delay:50ms]">Revisa tu correo</h1>
+          <p className="karro-enter font-bold break-all text-fg [--enter-delay:100ms]">{enviado.correo}</p>
+          <p className="karro-enter text-sm text-mute [--enter-delay:140ms]">{ENVIADO[enviado.modo]}</p>
+          <p className="karro-enter text-sm text-mute [--enter-delay:140ms]">
             Busca en la bandeja de entrada y en Spam, y ábrelo en este mismo navegador.
           </p>
         </div>
         {alerta}
-        <Button
-          variant="secondary"
-          className="tabular-nums"
-          onClick={() => REENVIAR[enviado.modo](enviado.correo)}
-          disabled={cargando || espera > 0}
-        >
-          {cargando ? "Enviando…" : espera > 0 ? `Reenviar en ${espera} s` : "Reenviar correo"}
-        </Button>
-        <Button variant="ghost" onClick={() => cambiarModo("entrar")}>
-          Volver a iniciar sesión
-        </Button>
+        <div className="karro-enter flex flex-col gap-4 [--enter-delay:180ms]">
+          <Button
+            variant="secondary"
+            className="tabular-nums"
+            onClick={() => REENVIAR[enviado.modo](enviado.correo)}
+            disabled={cargando || espera > 0}
+          >
+            {cargando ? "Enviando…" : espera > 0 ? `Reenviar en ${espera} s` : "Reenviar correo"}
+          </Button>
+          <Button variant="ghost" onClick={() => cambiarModo("entrar")}>
+            Volver a iniciar sesión
+          </Button>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col gap-5">
-      <div>
-        <h1 className="text-2xl font-bold text-fg">{textos.titulo}</h1>
-        <p className="mt-1 text-sm text-mute">{textos.ayuda}</p>
+    // Las keys por modo reinician la entrada. El selector no lleva: conserva el foco del teclado.
+    <div key="formulario" className="flex flex-col gap-5">
+      <div key={`titulo-${modo}`}>
+        <h1 className="karro-enter text-2xl font-bold text-fg [--enter-delay:50ms]">{textos.titulo}</h1>
+        <p className="karro-enter mt-1 [--enter-delay:100ms] text-sm text-mute">{textos.ayuda}</p>
       </div>
 
       {(modo === "entrar" || modo === "crear") && (
@@ -250,7 +257,13 @@ export function LoginForm({ destino, aviso, google, modoInicial }: LoginFormProp
       )}
 
       {/* method="post": si se envía antes de cargar el JS, la contraseña no acaba en la URL. */}
-      <form method="post" noValidate onSubmit={enviar} className="flex flex-col gap-4">
+      <form
+        key={`form-${modo}`}
+        method="post"
+        noValidate
+        onSubmit={enviar}
+        className="karro-enter [--enter-delay:140ms] flex flex-col gap-4"
+      >
         <Input
           id="correo"
           name="correo"
@@ -260,6 +273,7 @@ export function LoginForm({ destino, aviso, google, modoInicial }: LoginFormProp
           autoCapitalize="none"
           required
           placeholder="tu@correo.com"
+          defaultValue={correoPrevio}
         />
         {modo === "entrar" && <CampoClave key="entrar" id="clave" label="Contraseña" />}
         {modo === "crear" && (
@@ -285,7 +299,7 @@ export function LoginForm({ destino, aviso, google, modoInicial }: LoginFormProp
         </Button>
       )}
 
-      <div className="flex flex-col items-start text-sm">
+      <div key={`enlaces-${modo}`} className="karro-enter [--enter-delay:180ms] flex flex-col items-start text-sm">
         {modo === "entrar" && (
           <>
             <EnlaceModo onClick={() => cambiarModo("recuperar")} destacado>

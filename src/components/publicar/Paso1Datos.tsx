@@ -1,9 +1,14 @@
+"use client";
+
+import { useState } from "react";
 import { MARCAS, CIUDADES, TRANSMISIONES, COMBUSTIBLES, ANIO_MIN, ANIO_MAX } from "@/lib/constants";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { Chip } from "@/components/ui/Chip";
 import { Button } from "@/components/ui/Button";
 import { CamposEspecificacionesExtra } from "@/components/autos/CamposEspecificacionesExtra";
+import { enfocarPrimerError } from "@/lib/utils";
+import { erroresPorCampo, paso1Schema } from "@/lib/validators";
 import type { EspecificacionesExtra } from "@/types/vehiculo";
 
 export interface DatosVehiculoPaso1 {
@@ -32,19 +37,26 @@ export function Paso1Datos({ datos, onChange, extras, onExtras, onSiguiente }: P
     (_, i) => ANIO_MAX - i
   );
 
-  const valido =
-    Boolean(datos.marca) &&
-    Boolean(datos.modelo?.trim()) &&
-    Boolean(datos.anio && datos.anio >= 1950 && datos.anio <= 2100) &&
-    Boolean(datos.precio_usd && datos.precio_usd > 0) &&
-    Boolean(datos.ciudad);
+  // Los errores aparecen al primer intento y desde ahí se corrigen en vivo.
+  const [intentado, setIntentado] = useState(false);
+  const { success: valido, error } = paso1Schema.safeParse({ ...datos, ...extras });
+  const errores = intentado ? erroresPorCampo(error) : {};
+
+  function continuar(e: React.FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    if (valido) return onSiguiente();
+    setIntentado(true);
+    enfocarPrimerError(e.currentTarget);
+  }
 
   return (
-    <div className="flex flex-col gap-5">
+    <form noValidate onSubmit={continuar} className="flex flex-col gap-5">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         {/* Marca */}
         <Select
           id="marca"
+          required
+          error={errores.marca}
           label="Marca *"
           options={MARCAS}
           value={datos.marca || ""}
@@ -54,6 +66,8 @@ export function Paso1Datos({ datos, onChange, extras, onExtras, onSiguiente }: P
         {/* Modelo */}
         <Input
           id="modelo"
+          required
+          error={errores.modelo}
           label="Modelo *"
           placeholder="Ej: Corolla, Yaris, Hilux"
           value={datos.modelo || ""}
@@ -65,6 +79,8 @@ export function Paso1Datos({ datos, onChange, extras, onExtras, onSiguiente }: P
         {/* Año */}
         <Select
           id="anio"
+          required
+          error={errores.anio}
           label="Año *"
           options={anios.map((a) => ({ value: a, label: String(a) }))}
           value={datos.anio || ""}
@@ -74,6 +90,8 @@ export function Paso1Datos({ datos, onChange, extras, onExtras, onSiguiente }: P
         {/* Precio en USD */}
         <Input
           id="precio"
+          required
+          error={errores.precio_usd}
           label="Precio (USD) *"
           type="number"
           inputMode="numeric"
@@ -92,6 +110,7 @@ export function Paso1Datos({ datos, onChange, extras, onExtras, onSiguiente }: P
         {/* Kilometraje */}
         <Input
           id="km"
+          error={errores.km}
           label="Kilometraje"
           type="number"
           inputMode="numeric"
@@ -108,6 +127,8 @@ export function Paso1Datos({ datos, onChange, extras, onExtras, onSiguiente }: P
         {/* Ciudad */}
         <Select
           id="ciudad"
+          required
+          error={errores.ciudad}
           label="Ciudad *"
           options={CIUDADES}
           value={datos.ciudad || ""}
@@ -161,17 +182,17 @@ export function Paso1Datos({ datos, onChange, extras, onExtras, onSiguiente }: P
         </div>
       </div>
 
-      <CamposEspecificacionesExtra valores={extras} onChange={onExtras} />
+      <CamposEspecificacionesExtra valores={extras} onChange={onExtras} errores={errores} />
 
       {/* Botón Siguiente */}
-      <Button
-        className="mt-3 w-full"
-        size="lg"
-        disabled={!valido}
-        onClick={onSiguiente}
-      >
+      {intentado && !valido && (
+        <p role="alert" className="rounded-xl border border-bad/30 bg-bad/10 p-3.5 text-sm text-bad">
+          Revisa los campos marcados en rojo.
+        </p>
+      )}
+      <Button type="submit" className="mt-3 w-full" size="lg">
         Continuar a Fotos
       </Button>
-    </div>
+    </form>
   );
 }

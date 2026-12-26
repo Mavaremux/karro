@@ -51,13 +51,37 @@ body {
   .hero-glow { animation: none; }
 }
 
+/* Entradas suaves. --enter-dur y --enter-delay se heredan: se ajustan desde el contenedor. */
+.karro-enter {
+  animation: karro-enter var(--enter-dur, 450ms) cubic-bezier(0.22, 1, 0.36, 1) var(--enter-delay, 0ms) both;
+}
+
+/* Mensajes de error: cortas y sin espera. */
+.karro-enter-fast {
+  --enter-y: 4px;
+  animation: karro-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Sin "to": termina en el estado natural del elemento y no deja una capa activa. */
+@keyframes karro-enter {
+  from { opacity: 0; transform: translate3d(0, var(--enter-y, 10px), 0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .karro-enter,
+  .karro-enter-fast {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}
+
 /* Con un modal abierto, la página de atrás no se desplaza. */
 html:has(dialog[open]) { overflow: hidden; }
 
-.modal[open] { animation: modal-entrar 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
-
-@keyframes modal-entrar {
-  from { transform: translateY(1.5rem); opacity: 0; }
+.modal[open] {
+  --enter-y: 1.5rem;
+  animation: karro-enter 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
 @media (prefers-reduced-motion: reduce) {

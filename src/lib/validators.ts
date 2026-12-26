@@ -62,26 +62,33 @@ export const whatsappSchema = z
 const vacioANull = (v: unknown) =>
   v === undefined || (typeof v === "string" && v.trim() === "") ? null : v;
 
+const PLACA_INVALIDA = "Ingresa solo el último carácter (letra o número).";
+
+/** Obligatorios al publicar y al editar, salvo la placa y condicion_tags. */
 const extrasSchema = z.object({
-  estado_cauchos: z.preprocess(vacioANull, z.enum(ESTADO_CAUCHOS.map((o) => o.value)).nullable()),
-  aire_acondicionado: z.preprocess(vacioANull, z.enum(AIRE_ACONDICIONADO.map((o) => o.value)).nullable()),
-  cantidad_duenos: z.preprocess(vacioANull, z.enum(CANTIDAD_DUENOS.map((o) => o.value)).nullable()),
-  papeles: z.preprocess(vacioANull, z.enum(PAPELES_OPCIONES.map((o) => o.value)).nullable()),
-  llaves: z.preprocess(vacioANull, z.literal(LLAVES_OPCIONES.map((o) => o.value)).nullable()),
-  color: z.preprocess(
-    vacioANull,
-    z
-      .string()
-      .trim()
-      .min(2, "Escribe el color completo")
-      .max(MAX_COLOR, `El color admite hasta ${MAX_COLOR} caracteres`)
-      // Tres dígitos seguidos no son un color: evita que alguien pegue la placa aquí.
-      .regex(/^(?!.*\d{3})/, "Escribe solo el color, nunca la placa")
-      .nullable()
-  ),
+  estado_cauchos: z.enum(ESTADO_CAUCHOS.map((o) => o.value), { error: "Indica el estado de los cauchos" }),
+  aire_acondicionado: z.enum(AIRE_ACONDICIONADO.map((o) => o.value), {
+    error: "Indica cómo está el aire acondicionado",
+  }),
+  cantidad_duenos: z.enum(CANTIDAD_DUENOS.map((o) => o.value), { error: "Indica cuántos dueños ha tenido" }),
+  papeles: z.enum(PAPELES_OPCIONES.map((o) => o.value), { error: "Indica el estado de los papeles" }),
+  llaves: z.literal(LLAVES_OPCIONES.map((o) => o.value), { error: "Indica cuántas llaves tiene" }),
+  color: z
+    .string({ error: "Escribe el color" })
+    .trim()
+    .min(1, "Escribe el color")
+    .min(2, "Escribe el color completo")
+    .max(MAX_COLOR, `El color admite hasta ${MAX_COLOR} caracteres`)
+    // Tres dígitos seguidos no son un color: evita que alguien pegue la placa aquí.
+    .regex(/^(?!.*\d{3})/, "Escribe solo el color, nunca la placa"),
   placa_ultimo_digito: z.preprocess(
     vacioANull,
-    z.number({ error: "Usa solo el último dígito de la placa" }).int().min(0).max(9).nullable()
+    z
+      .string({ error: PLACA_INVALIDA })
+      .trim()
+      .toUpperCase()
+      .regex(/^[A-Z0-9]$/, PLACA_INVALIDA)
+      .nullable()
   ),
   condicion_tags: z
     .array(z.enum(CONDICION_TAGS.map((o) => o.value)))
@@ -106,15 +113,19 @@ export function columnasExtra(v: EspecificacionesExtra): EspecificacionesExtra {
 
 /** Esquema zod para validar el formulario completo de publicación */
 export const vehiculoSchema = extrasSchema.extend({
-  marca: z.string().min(1, "Selecciona una marca"),
-  modelo: z.string().trim().min(1, "Escribe el modelo").max(60, "El modelo admite hasta 60 caracteres"),
+  marca: z.string({ error: "Selecciona una marca" }).min(1, "Selecciona una marca"),
+  modelo: z
+    .string({ error: "Escribe el modelo" })
+    .trim()
+    .min(1, "Escribe el modelo")
+    .max(60, "El modelo admite hasta 60 caracteres"),
   anio: z
-    .number({ error: "Año inválido" })
+    .number({ error: "Selecciona el año" })
     .int()
     .min(1950, "Año mínimo permitido: 1950")
     .max(2100, "Año máximo permitido: 2100"),
   precio_usd: z
-    .number({ error: "Precio inválido" })
+    .number({ error: "Escribe el precio" })
     .int("Escribe el precio sin decimales")
     .positive("El precio debe ser mayor a 0")
     .max(100_000_000, "Revisa el precio: es demasiado alto"),
@@ -128,38 +139,54 @@ export const vehiculoSchema = extrasSchema.extend({
   combustible: z
     .enum(["gasolina", "diesel", "hibrido", "electrico", "gas"])
     .optional(),
-  ciudad: z.string().min(1, "Selecciona una ciudad"),
+  ciudad: z.string({ error: "Selecciona una ciudad" }).min(1, "Selecciona una ciudad"),
   descripcion: z.string().max(500, "La descripción admite hasta 500 caracteres").optional(),
   whatsapp: whatsappSchema,
   imagenes: z
     .array(cloudinaryUrlSchema)
     .min(1, "Agrega al menos una foto")
-    .max(8, "Máximo 8 fotos permitidas"),
+    .max(8, "Máximo 8 fotos permitidas")
+    .refine((urls) => new Set(urls).size === urls.length, "Hay fotos repetidas"),
 });
 
 export type VehiculoForm = z.infer<typeof vehiculoSchema>;
 
+/** Paso 1 de Publicar: todo menos fotos y contacto. */
+export const paso1Schema = vehiculoSchema.omit({ imagenes: true, whatsapp: true, descripcion: true });
+
+/** Primer mensaje de cada campo, para mostrarlo junto a su control. */
+export type Errores = Partial<Record<string, string>>;
+
+export function erroresPorCampo(error: z.ZodError | undefined): Errores {
+  const errores: Errores = {};
+  for (const { path, message } of error?.issues ?? []) errores[String(path[0])] ??= message;
+  return errores;
+}
+
 /**
  * Lo único que el dueño puede editar. Zod descarta cualquier otra clave
- * (user_id, estado, imagenes…), así que nunca llega al update.
+ * (id, user_id, estado, created_at…), así que nunca llega al update.
  */
-export const edicionSchema = vehiculoSchema.pick({
-  precio_usd: true,
-  km: true,
-  transmision: true,
-  combustible: true,
-  ciudad: true,
-  descripcion: true,
-  whatsapp: true,
-  estado_cauchos: true,
-  aire_acondicionado: true,
-  cantidad_duenos: true,
-  papeles: true,
-  llaves: true,
-  color: true,
-  placa_ultimo_digito: true,
-  condicion_tags: true,
-});
+export const edicionSchema = vehiculoSchema
+  .pick({
+    precio_usd: true,
+    km: true,
+    transmision: true,
+    combustible: true,
+    ciudad: true,
+    descripcion: true,
+    whatsapp: true,
+    estado_cauchos: true,
+    aire_acondicionado: true,
+    cantidad_duenos: true,
+    papeles: true,
+    llaves: true,
+    color: true,
+    placa_ultimo_digito: true,
+    condicion_tags: true,
+  })
+  // Solo llega si se reordenó. La acción exige que sean las mismas fotos ya guardadas.
+  .extend({ imagenes: vehiculoSchema.shape.imagenes.optional() });
 
 export const reporteSchema = z.object({
   vehiculo_id: z.uuid("Este anuncio no es válido"),

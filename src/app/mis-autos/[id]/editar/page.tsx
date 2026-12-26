@@ -18,7 +18,7 @@ export default async function EditarPage({ params }: { params: Promise<{ id: str
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("vehiculos")
-    .select("id, marca, modelo, anio, precio_usd, km, transmision, combustible, ciudad, descripcion, whatsapp, estado_cauchos, aire_acondicionado, cantidad_duenos, papeles, llaves, color, placa_ultimo_digito, condicion_tags")
+    .select("id, marca, modelo, anio, precio_usd, km, transmision, combustible, ciudad, descripcion, whatsapp, imagenes, estado_cauchos, aire_acondicionado, cantidad_duenos, papeles, llaves, color, placa_ultimo_digito, condicion_tags")
     .eq("id", id)
     .eq("user_id", user.id)
     .maybeSingle<AutoEditable>();

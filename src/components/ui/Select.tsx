@@ -28,11 +28,13 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             ref={ref}
             className={cn(
               // text-base en móvil para prevenir zoom en iOS
-              "min-h-[44px] w-full appearance-none rounded-xl border border-line bg-card-2 px-3.5 pr-8 text-base sm:text-sm text-fg",
+              "min-h-[44px] w-full appearance-none rounded-xl border bg-card-2 px-3.5 pr-8 text-base sm:text-sm text-fg",
               "focus:border-brand focus:outline-none transition-colors cursor-pointer",
-              error && "border-bad focus:border-bad",
+              error ? "border-bad" : "border-line",
               className
             )}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error && id ? `${id}-error` : undefined}
             {...props}
           >
             {placeholderOption && (
@@ -56,7 +58,7 @@ export const Select = React.forwardRef<HTMLSelectElement, SelectProps>(
             </svg>
           </div>
         </div>
-        {error && <span className="text-xs text-bad">{error}</span>}
+        {error && <span id={id && `${id}-error`} className="text-xs text-bad">{error}</span>}
       </div>
     );
   }

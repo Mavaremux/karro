@@ -51,6 +51,11 @@ export async function eliminarVehiculo(id: string): Promise<string | null> {
   return null;
 }
 
+/** Mismo conjunto en cualquier orden. edicionSchema ya rechazó las repetidas. */
+function mismasFotos(guardadas: string[], recibidas: string[]): boolean {
+  return guardadas.length === recibidas.length && recibidas.every((url) => guardadas.includes(url));
+}
+
 export async function actualizarVehiculo(id: string, datos: unknown): Promise<string | null> {
   const { supabase, userId, idValido } = await preparar(id);
   const fallo = "No se pudieron guardar los cambios. Reintenta.";
@@ -59,6 +64,20 @@ export async function actualizarVehiculo(id: string, datos: unknown): Promise<st
   const cambios = edicionSchema.safeParse(datos);
   if (!cambios.success) return cambios.error.issues[0].message;
   const v = cambios.data;
+
+  // Las URLs del cliente solo sirven para ordenar: deben ser exactamente las ya guardadas.
+  if (v.imagenes) {
+    const { data: actual, error } = await supabase
+      .from("vehiculos")
+      .select("imagenes")
+      .eq("id", id)
+      .eq("user_id", userId)
+      .maybeSingle<{ imagenes: string[] }>();
+    if (error || !actual) return fallo;
+    if (!mismasFotos(actual.imagenes, v.imagenes)) {
+      return "Las fotos del anuncio cambiaron. Recarga la página y vuelve a ordenarlas.";
+    }
+  }
 
   const { data, error } = await supabase
     .from("vehiculos")
@@ -71,6 +90,7 @@ export async function actualizarVehiculo(id: string, datos: unknown): Promise<st
       descripcion: v.descripcion?.trim() || null,
       whatsapp: v.whatsapp,
       ...columnasExtra(v),
+      ...(v.imagenes && { imagenes: v.imagenes }),
     })
     .eq("id", id)
     .eq("user_id", userId)
