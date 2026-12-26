@@ -1,8 +1,10 @@
 import type { Metadata } from "next";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { KeyRound, MessageCircle, Smartphone } from "lucide-react";
 import { rutaInterna } from "@/lib/auth";
-import { LoginForm } from "./LoginForm";
+import { getUsuario } from "@/lib/supabase/server";
+import { LoginForm, type Modo } from "./LoginForm";
+import { NuevaClaveForm } from "./NuevaClaveForm";
 
 export const metadata: Metadata = {
   title: "Entrar | KARRO",
@@ -11,8 +13,15 @@ export const metadata: Metadata = {
 const AVISOS: Record<string, string> = {
   auth: "El enlace venció o ya se usó. Pide uno nuevo.",
   navegador:
-    "Abre el enlace en el mismo navegador donde lo pediste, o pide uno nuevo aquí.",
+    "Si acabas de crear tu cuenta, tu correo ya quedó verificado: entra con tu contraseña. Si pediste un enlace para entrar o recuperar la contraseña, ábrelo en el mismo navegador donde lo pediste.",
+  clave: "Para crear una contraseña nueva, pide otro enlace.",
 };
+
+const CONFIANZA = [
+  { icon: MessageCircle, texto: "Los compradores te escriben directo a tu WhatsApp." },
+  { icon: Smartphone, texto: "Publicas desde el celular en 3 pasos." },
+  { icon: KeyRound, texto: "Tu correo es privado: no aparece en tus anuncios." },
+];
 
 /** Lee de Supabase si Google está activado, para no mostrar un botón que falla. */
 async function googleActivo(): Promise<boolean> {
@@ -38,19 +47,50 @@ export default async function LoginPage({
 }: {
   searchParams: Promise<{ [clave: string]: string | string[] | undefined }>;
 }) {
-  const { error, next } = await searchParams;
+  const { error, next, modo } = await searchParams;
   const destino = rutaInterna(next);
+  const nuevaClave = modo === "nueva-clave";
 
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-  if (user) redirect(destino);
+  const user = await getUsuario();
+  if (user && !nuevaClave) redirect(destino);
 
-  const aviso =
-    typeof error === "string" ? (AVISOS[error] ?? AVISOS.auth) : null;
+  const codigo = nuevaClave ? "clave" : error;
+  const aviso = typeof codigo === "string" ? (AVISOS[codigo] ?? AVISOS.auth) : null;
+  const modoInicial: Modo = nuevaClave ? "recuperar" : modo === "crear" ? "crear" : "entrar";
 
   return (
-    <LoginForm destino={destino} aviso={aviso} google={await googleActivo()} />
+    <div className="relative isolate min-h-[calc(100dvh-8.5rem)] overflow-hidden">
+      <div aria-hidden="true" className="hero-cuadricula absolute inset-0 -z-10" />
+      <div aria-hidden="true" className="hero-glow absolute -z-10" />
+
+      <div className="mx-auto grid w-full max-w-md items-center gap-12 px-4 py-6 lg:min-h-[calc(100dvh-8.5rem)] lg:max-w-5xl lg:grid-cols-2 lg:py-10">
+        <div className="hidden flex-col gap-8 lg:flex">
+          <p className="text-5xl leading-[1.05] font-bold tracking-tight text-fg">
+            Vende tu carro sin intermediarios.
+          </p>
+          <ul className="flex flex-col gap-4">
+            {CONFIANZA.map(({ icon: Icon, texto }) => (
+              <li key={texto} className="flex items-center gap-3 text-fg">
+                <Icon size={20} className="shrink-0 text-brand" aria-hidden="true" />
+                {texto}
+              </li>
+            ))}
+          </ul>
+        </div>
+
+        <div className="w-full rounded-2xl border border-white/10 bg-white/[0.03] p-5 backdrop-blur-md sm:p-7 lg:max-w-md lg:justify-self-end">
+          {user ? (
+            <NuevaClaveForm correo={user.email ?? ""} />
+          ) : (
+            <LoginForm
+              destino={destino}
+              aviso={aviso}
+              google={await googleActivo()}
+              modoInicial={modoInicial}
+            />
+          )}
+        </div>
+      </div>
+    </div>
   );
 }

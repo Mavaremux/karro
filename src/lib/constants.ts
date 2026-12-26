@@ -47,3 +47,10 @@ export const MAX_DETALLE_REPORTE = 300;
 
 /** Los ids viajan en la URL al filtrar: el tope la mantiene en un largo seguro. */
 export const MAX_FAVORITOS = 60;
+
+/** Debe coincidir con "Minimum password length" en Supabase. */
+export const CLAVE_MIN = 8;
+
+/** Mismos límites que los CHECK de 005_perfil_completo.sql */
+export const MAX_NOMBRE_PUBLICO = 60;
+export const MAX_BIO = 300;

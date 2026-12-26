@@ -1,0 +1,22 @@
+import { cache } from "react";
+import { createClient, getUsuario } from "@/lib/supabase/server";
+import type { Perfil } from "@/types/vehiculo";
+
+export type MiPerfil = Pick<Perfil, "tipo" | "nombre_publico" | "bio" | "avatar_url" | "banner_url">;
+
+/** Perfil propio, compartido entre Header y /perfil en un mismo request. */
+export const obtenerMiPerfil = cache(async (): Promise<MiPerfil | null> => {
+  const user = await getUsuario();
+  if (!user) return null;
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("perfiles")
+    .select("tipo, nombre_publico, bio, avatar_url, banner_url")
+    .eq("id", user.id)
+    .maybeSingle<MiPerfil>();
+
+  // El Header está en todas las páginas: un fallo aquí no debe tumbarlas.
+  if (error) console.error("Perfil:", error.code, error.message);
+  return data;
+});

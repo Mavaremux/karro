@@ -1,10 +1,23 @@
 import imageCompression from "browser-image-compression";
 
 const FORMATOS_PERMITIDOS = ["image/jpeg", "image/png", "image/webp"];
-const MAX_BYTES = 15 * 1024 * 1024; // 15 MB
+const MAX_MB = 15;
 
 export interface OpcionesSubida {
   signal?: AbortSignal;
+  /** Peso máximo del archivo original. */
+  maxMB?: number;
+}
+
+/** Devuelve el motivo del rechazo, o null si el archivo se puede subir. */
+export function validarImagen(file: File, maxMB = MAX_MB): string | null {
+  if (!FORMATOS_PERMITIDOS.includes(file.type)) {
+    return "Formato no permitido. Solo se aceptan imágenes JPG, PNG o WebP.";
+  }
+  if (file.size > maxMB * 1024 * 1024) {
+    return `La imagen supera el tamaño máximo permitido de ${maxMB} MB.`;
+  }
+  return null;
 }
 
 /**
@@ -26,15 +39,8 @@ export async function subirImagen(
   }
 
   // 2. Validación de archivo antes de procesar
-  if (!FORMATOS_PERMITIDOS.includes(file.type)) {
-    throw new Error(
-      "Formato no permitido. Solo se aceptan imágenes JPG, PNG o WebP."
-    );
-  }
-
-  if (file.size > MAX_BYTES) {
-    throw new Error("La imagen supera el tamaño máximo permitido de 15 MB.");
-  }
+  const rechazo = validarImagen(file, opciones?.maxMB);
+  if (rechazo) throw new Error(rechazo);
 
   // 3. Compresión en cliente + Eliminación de datos EXIF (GPS y metadatos sensibles)
   let archivoParaSubir: File | Blob;

@@ -24,4 +24,8 @@ export type Perfil = {
   tipo: "particular" | "concesionario";
   nombre_comercial: string | null;
   whatsapp: string | null;
+  nombre_publico: string | null;
+  bio: string | null;
+  avatar_url: string | null;
+  banner_url: string | null;
 };

@@ -39,8 +39,11 @@ export function cn(...classes: (string | undefined | null | false)[]): string {
  * Inserta una transformación en una URL de Cloudinary de nuestra cuenta.
  * Devuelve null para cualquier otro origen: nunca se carga una imagen ajena.
  */
-export function urlImagen(url: string | undefined, transformacion: string): string | null {
+export function urlImagen(url: string | null | undefined, transformacion: string): string | null {
   const base = `https://res.cloudinary.com/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/image/upload/`;
   if (!url?.startsWith(base)) return null;
   return `${base}${transformacion}/${url.slice(base.length)}`;
 }
+
+export const TRANSFORMACION_AVATAR = "f_auto,q_auto,c_fill,g_auto,w_256,h_256";
+export const TRANSFORMACION_BANNER = "f_auto,q_auto,c_fill,g_auto,w_1344,h_448";

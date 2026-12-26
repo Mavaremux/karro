@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { MAX_DETALLE_REPORTE } from "@/lib/constants";
+import { CLAVE_MIN, MAX_BIO, MAX_DETALLE_REPORTE, MAX_NOMBRE_PUBLICO } from "@/lib/constants";
 
 /**
  * Validador estricto para URLs de Cloudinary:
@@ -102,4 +102,54 @@ export const reporteSchema = z.object({
     .trim()
     .max(MAX_DETALLE_REPORTE, `El detalle admite hasta ${MAX_DETALLE_REPORTE} caracteres`)
     .optional(),
+});
+
+const correoSchema = z
+  .string()
+  .trim()
+  .pipe(z.email("Escribe un correo válido: tu@correo.com"));
+
+const claveNuevaSchema = z
+  .string()
+  .min(CLAVE_MIN, `La contraseña debe tener al menos ${CLAVE_MIN} caracteres`)
+  .max(72, "La contraseña admite hasta 72 caracteres"); // límite de bcrypt en Supabase
+
+const coinciden = (d: { clave: string; confirmacion: string }) => d.clave === d.confirmacion;
+const NO_COINCIDEN = "Las contraseñas no coinciden";
+
+export const soloCorreoSchema = z.object({ correo: correoSchema });
+
+export const accesoSchema = z.object({
+  correo: correoSchema,
+  // Sin mínimo: decir aquí que es corta daría pistas sobre la contraseña real.
+  clave: z.string().min(1, "Escribe tu contraseña"),
+});
+
+export const registroSchema = z
+  .object({ correo: correoSchema, clave: claveNuevaSchema, confirmacion: z.string() })
+  .refine(coinciden, NO_COINCIDEN);
+
+export const nuevaClaveSchema = z
+  .object({ clave: claveNuevaSchema, confirmacion: z.string() })
+  .refine(coinciden, NO_COINCIDEN);
+
+/**
+ * Edición parcial del perfil: solo se guarda lo que llega. Zod descarta
+ * cualquier otra clave (tipo, id…), y la base tampoco permite escribirlas.
+ */
+export const perfilSchema = z.object({
+  nombre_publico: z
+    .string()
+    .trim()
+    .max(MAX_NOMBRE_PUBLICO, `El nombre admite hasta ${MAX_NOMBRE_PUBLICO} caracteres`)
+    .transform((v) => v || null)
+    .optional(),
+  bio: z
+    .string()
+    .trim()
+    .max(MAX_BIO, `La descripción admite hasta ${MAX_BIO} caracteres`)
+    .transform((v) => v || null)
+    .optional(),
+  avatar_url: cloudinaryUrlSchema.optional(),
+  banner_url: cloudinaryUrlSchema.optional(),
 });
