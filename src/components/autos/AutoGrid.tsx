@@ -29,7 +29,7 @@ export async function AutoGrid({ filtros, pagina }: { filtros: Filtros; pagina: 
     console.error("Explorar:", error.code, error.message);
     return (
       <Aviso titulo="No pudimos cargar los autos" texto="Revisa tu conexión y reintenta.">
-        <a href={urlExplorar(filtros, pagina)} className="font-bold text-brand">
+        <a href={urlExplorar(filtros, pagina)} className="flex min-h-[44px] items-center px-3 font-bold text-brand">
           Reintentar
         </a>
       </Aviso>
@@ -43,7 +43,7 @@ export async function AutoGrid({ filtros, pagina }: { filtros: Filtros; pagina: 
         titulo={filtrado ? "Ningún auto con esos filtros" : "Todavía no hay autos publicados"}
         texto={filtrado ? "Prueba con menos filtros." : "Sé el primero en publicar el tuyo."}
       >
-        <Link href={filtrado ? "/" : "/publicar"} className="font-bold text-brand">
+        <Link href={filtrado ? "/" : "/publicar"} className="flex min-h-[44px] items-center px-3 font-bold text-brand">
           {filtrado ? "Limpiar filtros" : "Publicar mi auto"}
         </Link>
       </Aviso>

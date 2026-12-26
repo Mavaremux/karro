@@ -247,7 +247,7 @@ export function Paso2Fotos({
           {fotos.map((item, idx) => (
             <div
               key={item.id}
-              className="relative aspect-video overflow-hidden rounded-xl border border-line bg-card-2"
+              className="relative aspect-square overflow-hidden rounded-xl border border-line bg-card-2"
             >
               <Image
                 src={item.url || item.previewUrl}
@@ -282,14 +282,14 @@ export function Paso2Fotos({
               )}
 
               {item.status === "error" && (
-                <div className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-1.5 bg-black/85 p-2 text-center">
+                <div className="absolute inset-0 z-20 flex flex-col items-center justify-end gap-1.5 bg-black/85 p-2 text-center">
                   <span className="text-[10px] text-bad font-medium line-clamp-2">
                     {item.errorMsg || "Error al subir"}
                   </span>
                   <button
                     type="button"
                     onClick={() => reintentarFoto(item.id)}
-                    className="flex min-h-[32px] items-center gap-1 rounded-lg bg-card-2 px-2.5 py-1 text-[11px] font-bold text-fg border border-line hover:border-brand"
+                    className="flex min-h-[44px] items-center gap-1 rounded-lg bg-card-2 px-2.5 py-1 text-[11px] font-bold text-fg border border-line hover:border-brand"
                   >
                     <RotateCcw size={12} />
                     <span>Reintentar</span>
@@ -300,7 +300,7 @@ export function Paso2Fotos({
               <button
                 type="button"
                 onClick={() => eliminarFoto(item.id)}
-                className="absolute right-2 top-2 z-30 flex h-8 w-8 items-center justify-center rounded-full bg-black/80 text-fg transition-colors hover:bg-bad active:scale-95"
+                className="absolute right-1 top-1 z-30 flex h-11 w-11 items-center justify-center rounded-full bg-black/80 text-fg transition-colors hover:bg-bad active:scale-95"
                 aria-label="Quitar foto"
               >
                 <X size={14} />

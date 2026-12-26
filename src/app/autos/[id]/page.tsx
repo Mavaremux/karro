@@ -1,13 +1,14 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { MessageCircle, Store } from "lucide-react";
+import { Store } from "lucide-react";
 import { z } from "zod";
+import { BotonWhatsApp } from "@/components/autos/BotonWhatsApp";
 import { Galeria } from "@/components/autos/Galeria";
 import { COMBUSTIBLES, TRANSMISIONES } from "@/lib/constants";
 import { createClient, getUsuario } from "@/lib/supabase/server";
 import { formatearKm, formatearPrecio, urlImagen, urlWhatsApp } from "@/lib/utils";
-import { normalizarWhatsApp } from "@/lib/validators";
+import { whatsappSchema } from "@/lib/validators";
 import type { Vehiculo } from "@/types/vehiculo";
 
 type Props = { params: Promise<{ id: string }> };
@@ -87,6 +88,8 @@ export default async function FichaPage({ params }: Props) {
   const concesionario = await obtenerConcesionario(auto.user_id);
   const nombre = `${auto.marca} ${auto.modelo} ${auto.anio}`;
   const activo = auto.estado === "activo";
+  // Un número mal guardado no debe producir un wa.me roto.
+  const numero = whatsappSchema.safeParse(auto.whatsapp);
   const fotos = auto.imagenes
     .map((url) => urlImagen(url, "f_auto,q_auto,c_limit,w_1600"))
     .filter((url): url is string => url !== null);
@@ -100,7 +103,7 @@ export default async function FichaPage({ params }: Props) {
   ];
 
   return (
-    <article className="mx-auto w-full max-w-2xl pb-20">
+    <article className={`mx-auto w-full max-w-2xl ${activo ? "pb-40" : ""}`}>
       <Galeria fotos={fotos} titulo={nombre} />
 
       <div className="flex flex-col gap-4 px-4 py-4">
@@ -135,19 +138,18 @@ export default async function FichaPage({ params }: Props) {
       </div>
 
       {activo && (
-        <div className="fixed inset-x-0 bottom-16 z-40 border-t border-line bg-ink px-4 py-3">
-          <a
-            href={urlWhatsApp(
-              normalizarWhatsApp(auto.whatsapp),
-              `Hola, vi tu ${nombre} en KARRO. ¿Sigue disponible?`
+        <div className="fixed inset-x-0 bottom-(--nav-alto) z-40 border-t border-line bg-ink px-4 py-3">
+          <div className="mx-auto max-w-2xl">
+            {numero.success ? (
+              <BotonWhatsApp
+                href={urlWhatsApp(numero.data, `Hola, vi tu ${nombre} en KARRO. ¿Sigue disponible?`)}
+              />
+            ) : (
+              <p className="py-3 text-center text-sm text-mute">
+                Este vendedor no dejó un número de WhatsApp válido.
+              </p>
             )}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mx-auto flex min-h-[48px] max-w-2xl items-center justify-center gap-2 rounded-xl bg-brand text-base font-bold text-black active:bg-brand-hover"
-          >
-            <MessageCircle size={20} aria-hidden="true" />
-            Contactar por WhatsApp
-          </a>
+          </div>
         </div>
       )}
     </article>

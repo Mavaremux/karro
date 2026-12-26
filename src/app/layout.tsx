@@ -18,7 +18,8 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  maximumScale: 1,
+  // Necesario para que env(safe-area-inset-*) tenga valor en iPhone.
+  viewportFit: "cover",
 };
 
 export default function RootLayout({
@@ -30,8 +31,8 @@ export default function RootLayout({
     <html lang="es" className={`${inter.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col bg-ink text-fg font-sans">
         <Header />
-        {/* pb-20 para que el contenido no quede detrás de la BottomNav fija */}
-        <main className="flex-1 pb-20">{children}</main>
+        {/* Espacio para que el contenido no quede detrás de la BottomNav fija */}
+        <main className="flex-1 pb-[calc(var(--nav-alto)+1rem)]">{children}</main>
         <BottomNav />
       </body>
     </html>

@@ -9,7 +9,6 @@ import { vehiculoSchema } from "@/lib/validators";
 import { Paso1Datos, type DatosVehiculoPaso1 } from "./Paso1Datos";
 import { Paso2Fotos } from "./Paso2Fotos";
 import { Paso3Contacto } from "./Paso3Contacto";
-import { Button } from "@/components/ui/Button";
 
 interface WizardProps {
   initialWhatsapp?: string;
@@ -82,7 +81,13 @@ export function Wizard({ initialWhatsapp = "" }: WizardProps) {
       });
 
       if (error) {
-        throw new Error("No se pudo registrar el vehículo. Por favor, intenta de nuevo.");
+        console.error("Publicar:", error.code, error.message);
+        // 42501 / PGRST301: la base ya no reconoce la sesión.
+        throw new Error(
+          error.code === "42501" || error.code === "PGRST301"
+            ? "Tu sesión venció. Inicia sesión en otra pestaña y vuelve a tocar Publicar."
+            : "No se pudo registrar el vehículo. Por favor, intenta de nuevo."
+        );
       }
 
       setPublicadoExito(true);
@@ -112,15 +117,17 @@ export function Wizard({ initialWhatsapp = "" }: WizardProps) {
             Tu publicación ya está activa en KARRO. Los compradores podrán contactarte directamente por WhatsApp.
           </p>
           <div className="mt-4 flex w-full flex-col gap-3">
-            <Link href="/mis-autos" className="w-full">
-              <Button size="lg" className="w-full">
-                Ver en Mis autos
-              </Button>
+            <Link
+              href="/mis-autos"
+              className="flex min-h-[48px] items-center justify-center rounded-xl bg-brand font-bold text-black active:bg-brand-hover"
+            >
+              Ver en Mis autos
             </Link>
-            <Link href="/" className="w-full">
-              <Button variant="secondary" size="lg" className="w-full">
-                Ir al inicio
-              </Button>
+            <Link
+              href="/"
+              className="flex min-h-[48px] items-center justify-center rounded-xl border border-line font-bold text-fg active:bg-card-2"
+            >
+              Ir al inicio
             </Link>
           </div>
         </div>
@@ -174,12 +181,6 @@ export function Wizard({ initialWhatsapp = "" }: WizardProps) {
         })}
       </div>
 
-      {errorGlobal && (
-        <div className="mb-4 rounded-xl border border-bad/30 bg-bad/10 p-3.5 text-xs text-bad">
-          {errorGlobal}
-        </div>
-      )}
-
       {/* Contenedor del paso activo */}
       <div className="rounded-2xl border border-line bg-card p-4 sm:p-6 shadow-sm">
         {paso === 1 && (
@@ -220,6 +221,13 @@ export function Wizard({ initialWhatsapp = "" }: WizardProps) {
           />
         )}
       </div>
+
+      {/* Debajo del formulario: queda junto al botón que se acaba de tocar. */}
+      {errorGlobal && (
+        <div role="alert" className="mt-4 rounded-xl border border-bad/30 bg-bad/10 p-3.5 text-sm text-bad">
+          {errorGlobal}
+        </div>
+      )}
     </div>
   );
 }

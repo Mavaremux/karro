@@ -14,4 +14,11 @@
   --font-sans: "Inter", system-ui, sans-serif;
 }
 
-body { background: var(--color-ink); color: var(--color-fg); }
+/* Alto de la barra inferior, incluido el indicador de inicio del iPhone. */
+:root { --nav-alto: calc(4rem + env(safe-area-inset-bottom)); }
+
+body {
+  background: var(--color-ink);
+  color: var(--color-fg);
+  padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+}

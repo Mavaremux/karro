@@ -33,10 +33,17 @@ export function normalizarWhatsApp(valor: string): string {
   return d;
 }
 
+/** Acepta lo que escribe la persona y entrega el formato de wa.me. */
+export const whatsappSchema = z
+  .string()
+  .regex(/^\+?[\d\s\-()]+$/, "Usa solo números en el WhatsApp")
+  .transform(normalizarWhatsApp)
+  .pipe(z.string().regex(/^[1-9]\d{9,14}$/, "Escribe el WhatsApp completo: 0424 1234567"));
+
 /** Esquema zod para validar el formulario completo de publicación */
 export const vehiculoSchema = z.object({
   marca: z.string().min(1, "Selecciona una marca"),
-  modelo: z.string().min(1, "Escribe el modelo").max(60),
+  modelo: z.string().trim().min(1, "Escribe el modelo").max(60, "El modelo admite hasta 60 caracteres"),
   anio: z
     .number({ error: "Año inválido" })
     .int()
@@ -44,20 +51,22 @@ export const vehiculoSchema = z.object({
     .max(2100, "Año máximo permitido: 2100"),
   precio_usd: z
     .number({ error: "Precio inválido" })
-    .int()
-    .positive("El precio debe ser mayor a 0"),
-  km: z.number().int().min(0).optional(),
+    .int("Escribe el precio sin decimales")
+    .positive("El precio debe ser mayor a 0")
+    .max(100_000_000, "Revisa el precio: es demasiado alto"),
+  km: z
+    .number({ error: "Kilometraje inválido" })
+    .int("Escribe el kilometraje sin decimales")
+    .min(0, "El kilometraje no puede ser negativo")
+    .max(10_000_000, "Revisa el kilometraje: es demasiado alto")
+    .optional(),
   transmision: z.enum(["manual", "automatica"]).optional(),
   combustible: z
     .enum(["gasolina", "diesel", "hibrido", "electrico", "gas"])
     .optional(),
   ciudad: z.string().min(1, "Selecciona una ciudad"),
-  descripcion: z.string().max(500).optional(),
-  whatsapp: z
-    .string()
-    .regex(/^\+?[\d\s\-()]+$/, "Usa solo números en el WhatsApp")
-    .transform(normalizarWhatsApp)
-    .pipe(z.string().regex(/^[1-9]\d{9,14}$/, "Escribe el WhatsApp completo: 0424 1234567")),
+  descripcion: z.string().max(500, "La descripción admite hasta 500 caracteres").optional(),
+  whatsapp: whatsappSchema,
   imagenes: z
     .array(cloudinaryUrlSchema)
     .min(1, "Agrega al menos una foto")

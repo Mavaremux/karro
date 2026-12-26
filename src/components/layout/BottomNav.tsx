@@ -8,7 +8,7 @@ export function BottomNav() {
   const pathname = usePathname();
 
   return (
-    <nav className="fixed bottom-0 inset-x-0 z-50 flex h-16 items-stretch border-t border-line bg-ink">
+    <nav className="fixed bottom-0 inset-x-0 z-50 flex h-(--nav-alto) items-stretch border-t border-line bg-ink pb-[env(safe-area-inset-bottom)]">
       {/* Explorar */}
       <NavItem href="/" label="Explorar" icon={Search} active={pathname === "/"} />
 

@@ -2,11 +2,22 @@
 
 import { useActionState } from "react";
 import { LogOut } from "lucide-react";
+import { unstable_rethrow } from "next/navigation";
 import { cerrarSesion } from "@/lib/auth-actions";
 import { cn } from "@/lib/utils";
 
+/** Sin red, la acción lanza: se muestra aquí en vez de romper toda la página. */
+async function salir(): Promise<string | null> {
+  try {
+    return await cerrarSesion();
+  } catch (err) {
+    unstable_rethrow(err);
+    return "Sin conexión. Reintenta.";
+  }
+}
+
 export function BotonCerrarSesion({ className }: { className?: string }) {
-  const [error, accion, saliendo] = useActionState(cerrarSesion, null);
+  const [error, accion, saliendo] = useActionState(salir, null);
 
   return (
     <form action={accion} className="flex flex-col items-end">
