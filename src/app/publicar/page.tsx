@@ -18,12 +18,14 @@ export default async function PublicarPage() {
     redirect("/login?next=/publicar");
   }
 
-  // Pre-cargar WhatsApp del perfil si el usuario ya lo configuró previamente
-  const { data: perfil } = await supabase
-    .from("perfiles")
+  // Prellena el WhatsApp con el de su última publicación.
+  const { data: ultimo } = await supabase
+    .from("vehiculos")
     .select("whatsapp")
-    .eq("id", user.id)
-    .maybeSingle();
+    .eq("user_id", user.id)
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle<{ whatsapp: string }>();
 
   return (
     <div className="flex flex-col">
@@ -33,7 +35,7 @@ export default async function PublicarPage() {
           Completa los datos en 3 pasos rápidos
         </p>
       </div>
-      <Wizard initialWhatsapp={perfil?.whatsapp || ""} />
+      <Wizard initialWhatsapp={ultimo?.whatsapp ?? ""} />
     </div>
   );
 }

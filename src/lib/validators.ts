@@ -4,6 +4,7 @@ import { z } from "zod";
  * Validador estricto para URLs de Cloudinary:
  * - Debe ser HTTPS
  * - Hostname obligatorio: res.cloudinary.com
+ * - Solo nuestra cuenta: cualquier otra la rechaza también la base (001)
  */
 const cloudinaryUrlSchema = z
   .string()
@@ -14,7 +15,10 @@ const cloudinaryUrlSchema = z
         const parsed = new URL(url);
         return (
           parsed.protocol === "https:" &&
-          parsed.hostname === "res.cloudinary.com"
+          parsed.hostname === "res.cloudinary.com" &&
+          parsed.pathname.startsWith(
+            `/${process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME}/image/upload/`
+          )
         );
       } catch {
         return false;

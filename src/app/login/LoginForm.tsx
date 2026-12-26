@@ -5,6 +5,7 @@ import { Mail } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { COOKIE_RETORNO, RUTA_CALLBACK, mensajeErrorAuth } from "@/lib/auth";
+import { iniciarCooldown, useCooldown } from "@/lib/cooldown";
 import { createClient } from "@/lib/supabase/client";
 
 interface LoginFormProps {
@@ -29,10 +30,12 @@ export function LoginForm({ destino, aviso, google }: LoginFormProps) {
   const [cargando, setCargando] = useState(false);
   const [error, setError] = useState<string | null>(aviso);
 
+  const espera = useCooldown();
+
   const supabase = createClient();
 
-  async function handleMagicLink(e: React.FormEvent) {
-    e.preventDefault();
+  async function enviarEnlace() {
+    if (cargando || espera > 0) return;
     setCargando(true);
     setError(null);
 
@@ -42,8 +45,9 @@ export function LoginForm({ destino, aviso, google }: LoginFormProps) {
     });
 
     setCargando(false);
+    if (!error || error.status === 429) iniciarCooldown();
     if (error) {
-      setError(mensajeErrorAuth(error.code));
+      setError(mensajeErrorAuth(error.code, error.status));
     } else {
       setEnviado(true);
     }
@@ -58,7 +62,7 @@ export function LoginForm({ destino, aviso, google }: LoginFormProps) {
     });
     if (error) {
       setCargando(false);
-      setError(mensajeErrorAuth(error.code));
+      setError(mensajeErrorAuth(error.code, error.status));
     }
   }
 
@@ -72,6 +76,19 @@ export function LoginForm({ destino, aviso, google }: LoginFormProps) {
           <span className="font-medium break-all text-fg">{email.trim()}</span>.
           Ábrelo en este mismo navegador para entrar.
         </p>
+        {error && (
+          <p role="alert" className="text-sm text-bad">
+            {error}
+          </p>
+        )}
+        <Button
+          variant="secondary"
+          className="tabular-nums"
+          onClick={enviarEnlace}
+          disabled={cargando || espera > 0}
+        >
+          {cargando ? "Enviando…" : espera > 0 ? `Reenviar en ${espera} s` : "Reenviar enlace"}
+        </Button>
         <Button variant="ghost" onClick={() => setEnviado(false)}>
           Usar otro correo
         </Button>
@@ -97,7 +114,13 @@ export function LoginForm({ destino, aviso, google }: LoginFormProps) {
         </p>
       )}
 
-      <form onSubmit={handleMagicLink} className="flex flex-col gap-3">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          enviarEnlace();
+        }}
+        className="flex flex-col gap-3"
+      >
         <Input
           id="email"
           type="email"
@@ -108,8 +131,8 @@ export function LoginForm({ destino, aviso, google }: LoginFormProps) {
           value={email}
           onChange={(e) => setEmail(e.target.value)}
         />
-        <Button type="submit" size="lg" disabled={cargando}>
-          {cargando ? "Enviando…" : "Enviar enlace"}
+        <Button type="submit" size="lg" className="tabular-nums" disabled={cargando || espera > 0}>
+          {cargando ? "Enviando…" : espera > 0 ? `Pide otro enlace en ${espera} s` : "Enviar enlace"}
         </Button>
       </form>
 

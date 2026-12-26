@@ -4,7 +4,6 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Car } from "lucide-react";
 import { AccionesVehiculo } from "@/components/autos/AccionesVehiculo";
-import { BotonCerrarSesion } from "@/components/layout/BotonCerrarSesion";
 import { createClient, getUsuario } from "@/lib/supabase/server";
 import { formatearPrecio, urlImagen } from "@/lib/utils";
 import type { Vehiculo } from "@/types/vehiculo";
@@ -77,10 +76,6 @@ export default async function MisAutosPage() {
           })}
         </ul>
       )}
-
-      <div className="flex justify-center pt-2">
-        <BotonCerrarSesion />
-      </div>
     </div>
   );
 }

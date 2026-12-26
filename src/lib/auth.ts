@@ -7,15 +7,16 @@ export const COOKIE_RETORNO = "karro_retorno";
 /**
  * Solo rutas internas: "@otro.com", "//otro.com" o "/\otro.com" cambiarían el dominio.
  * Sin espacios ni tabuladores: el navegador los quita y "/<tab>/otro.com" pasa a "//otro.com".
+ * Tampoco "//" en medio: "/..//otro.com" se normaliza a "//otro.com".
  */
 export function rutaInterna(valor: unknown): string {
-  return typeof valor === "string" && /^\/(?![/\\])[^\s\\]*$/.test(valor)
+  return typeof valor === "string" && /^\/(?!\/)[^\s\\]*$/.test(valor) && !/^[^?#]*\/\//.test(valor)
     ? valor
     : "/";
 }
 
 /** Traduce los errores de Supabase Auth al pedir el enlace. */
-export function mensajeErrorAuth(codigo?: string): string {
+export function mensajeErrorAuth(codigo?: string, estado?: number): string {
   switch (codigo) {
     case "over_email_send_rate_limit":
     case "over_request_rate_limit":
@@ -26,6 +27,7 @@ export function mensajeErrorAuth(codigo?: string): string {
     case "validation_failed":
       return "Revisa el correo: esa dirección no es válida.";
     default:
+      if (estado === 429) return "Demasiados intentos. Espera unos minutos y vuelve a intentar.";
       return "No se pudo iniciar sesión. Revisa tu internet y vuelve a intentar.";
   }
 }
