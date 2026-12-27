@@ -23,6 +23,10 @@ export default async function ExplorarPage({
   return (
     <>
       <Hero filtros={filtros} />
+      {/*
+        Destacados del día: aquí irá <Spotlight autos={destacadosDelDia} />, en su propia sección y solo
+        si destacadosDelDia.length > 0. Hoy la base no marca destacados, así que no se muestra nada.
+      */}
       <div id={ANCLA_AUTOS} className="mx-auto flex w-full max-w-5xl scroll-mt-14 flex-col gap-3 px-4 py-4">
         <Filtros valores={filtros} />
         {/* La key excluye la página: "Cargar más" no vuelve a mostrar el skeleton. */}

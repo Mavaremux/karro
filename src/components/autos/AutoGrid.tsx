@@ -6,11 +6,12 @@ import {
   SIN_FILTROS,
   condicionesBusqueda,
   hayFiltros,
+  ANCLA_AUTOS,
   urlExplorar,
   type Filtros,
 } from "@/lib/filtros";
 import { createClient } from "@/lib/supabase/server";
-import { obtenerConcesionario } from "@/lib/vendedores";
+import { obtenerConcesionarios } from "@/lib/vendedores";
 import { AutoCard, type AutoResumen } from "./AutoCard";
 
 const REJILLA = "grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-4";
@@ -20,7 +21,7 @@ export async function AutoGrid({ filtros, pagina }: { filtros: Filtros; pagina: 
 
   let consulta = supabase
     .from("vehiculos")
-    .select("id, marca, modelo, anio, precio_usd, km, ciudad, imagenes", { count: "exact" })
+    .select("id, user_id, marca, modelo, anio, precio_usd, km, ciudad, imagenes", { count: "exact" })
     .eq("estado", "activo");
 
   if (filtros.marca) consulta = consulta.eq("marca", filtros.marca);
@@ -34,21 +35,18 @@ export async function AutoGrid({ filtros, pagina }: { filtros: Filtros; pagina: 
 
   const orden = ORDENES.find((o) => o.value === filtros.orden) ?? ORDENES[0];
 
-  const [{ data, count, error }, vendedor] = await Promise.all([
-    consulta
-      // Los autos sin kilometraje van al final, no como si tuvieran 0 km.
-      .order(orden.columna, { ascending: orden.asc, nullsFirst: false })
-      .order("id")
-      .range(0, pagina * POR_PAGINA - 1)
-      .returns<AutoResumen[]>(),
-    filtros.vendedor ? obtenerConcesionario(filtros.vendedor) : null,
-  ]);
+  const { data, count, error } = await consulta
+    // Los autos sin kilometraje van al final, no como si tuvieran 0 km.
+    .order(orden.columna, { ascending: orden.asc, nullsFirst: false })
+    .order("id")
+    .range(0, pagina * POR_PAGINA - 1)
+    .returns<AutoResumen[]>();
 
   if (error) {
     console.error("Explorar:", error.code, error.message);
     return (
       <Aviso titulo="No pudimos cargar los autos" texto="Revisa tu conexión y reintenta.">
-        <a href={urlExplorar(filtros, pagina)} className="flex min-h-[44px] items-center px-3 font-bold text-brand">
+        <a href={`${urlExplorar(filtros, pagina)}#${ANCLA_AUTOS}`} className="flex min-h-[44px] items-center px-3 font-bold text-brand">
           Reintentar
         </a>
       </Aviso>
@@ -76,16 +74,18 @@ export async function AutoGrid({ filtros, pagina }: { filtros: Filtros; pagina: 
   }
 
   const total = count ?? data.length;
+  // Una sola consulta para todas las tarjetas.
+  const concesionarios = await obtenerConcesionarios(data.map((auto) => auto.user_id));
 
   return (
     <div className="flex flex-col gap-4">
       <p className="text-xs text-mute">
         {total} {total === 1 ? "auto" : "autos"}
-        {filtros.vendedor && ` de ${vendedor?.nombre ?? "este vendedor"}`}
+        {filtros.vendedor && ` de ${concesionarios.get(filtros.vendedor)?.nombre ?? "este vendedor"}`}
       </p>
       <div className={REJILLA}>
         {data.map((auto) => (
-          <AutoCard key={auto.id} auto={auto} />
+          <AutoCard key={auto.id} auto={auto} concesionario={concesionarios.get(auto.user_id)} />
         ))}
       </div>
       {data.length < total && (

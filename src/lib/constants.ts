@@ -96,3 +96,22 @@ export const CONDICION_TAGS = [
 ] as const;
 
 export const MAX_COLOR = 30;
+
+/** Mismos límites que limites_cuenta() en 007_concesionarios.sql, que es quien los impone. */
+export const MAX_FOTOS_PARTICULAR = 8;
+export const MAX_FOTOS_CONCESIONARIO = 16;
+export const CUOTA_DIARIA_PARTICULAR = 5;
+export const CUOTA_DIARIA_CONCESIONARIO = 25;
+/** Más de 5 ventas, como en la vista perfiles_publicos. */
+export const MIN_VENTAS_CONCESIONARIO_VERIFICADO = 6;
+
+/** Sin tipo conocido se aplica el límite menor. */
+export function obtenerLimitesCuenta(tipo: string | null | undefined) {
+  return tipo === "concesionario"
+    ? { maxFotos: MAX_FOTOS_CONCESIONARIO, cuotaDiaria: CUOTA_DIARIA_CONCESIONARIO }
+    : { maxFotos: MAX_FOTOS_PARTICULAR, cuotaDiaria: CUOTA_DIARIA_PARTICULAR };
+}
+
+/** Mismos límites que los CHECK de solicitudes_concesionario */
+export const MAX_NOMBRE_COMERCIAL = 100;
+export const MAX_NOTA_SOLICITUD = 400;

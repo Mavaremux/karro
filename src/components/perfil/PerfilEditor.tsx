@@ -28,10 +28,9 @@ interface PerfilEditorProps {
   inicial: string;
   guardadoInicial: Campos;
   correo: string;
-  concesionario: boolean;
 }
 
-export function PerfilEditor({ inicial, guardadoInicial, correo, concesionario }: PerfilEditorProps) {
+export function PerfilEditor({ inicial, guardadoInicial, correo }: PerfilEditorProps) {
   const [guardado, setGuardado] = useState(guardadoInicial);
   const [campos, setCampos] = useState(guardadoInicial);
   const [subiendo, setSubiendo] = useState<{ campo: CampoImagen; previa: string } | null>(null);
@@ -124,17 +123,7 @@ export function PerfilEditor({ inicial, guardadoInicial, correo, concesionario }
       </div>
 
       <div className="flex flex-col gap-4 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <span className="min-w-0 text-sm break-all text-mute">{correo}</span>
-          <span
-            className={cn(
-              "rounded-lg border px-2 py-1 text-xs font-bold",
-              concesionario ? "border-brand/40 text-brand" : "border-line text-fg"
-            )}
-          >
-            {concesionario ? "Concesionario" : "Particular"}
-          </span>
-        </div>
+        <span className="text-sm break-all text-mute">{correo}</span>
         <p role="status" className="text-xs text-mute">
           {subiendo ? "Subiendo foto…" : `Fotos JPG, PNG o WebP de hasta ${MAX_MB} MB.`}
         </p>

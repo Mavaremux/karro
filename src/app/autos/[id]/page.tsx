@@ -2,13 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { cache } from "react";
-import { Store } from "lucide-react";
 import { z } from "zod";
 import { BotonCompartir } from "@/components/autos/BotonCompartir";
 import { BotonComprar } from "@/components/autos/BotonComprar";
 import { BotonReportar } from "@/components/autos/BotonReportar";
 import { FavoritoButton } from "@/components/autos/FavoritoButton";
+import { EstadisticasVendedor } from "@/components/autos/EstadisticasVendedor";
 import { Galeria } from "@/components/autos/Galeria";
+import { InsigniaConcesionario } from "@/components/autos/InsigniaConcesionario";
 import { Avatar } from "@/components/perfil/Avatar";
 import {
   AIRE_ACONDICIONADO,
@@ -20,7 +21,7 @@ import {
   PAPELES_OPCIONES,
   TRANSMISIONES,
 } from "@/lib/constants";
-import { SIN_FILTROS, urlExplorar } from "@/lib/filtros";
+import { ANCLA_AUTOS, SIN_FILTROS, urlExplorar } from "@/lib/filtros";
 import { createClient, getUsuario } from "@/lib/supabase/server";
 import { formatearKm, formatearPrecio, urlImagen, urlWhatsApp } from "@/lib/utils";
 import { whatsappSchema } from "@/lib/validators";
@@ -157,14 +158,14 @@ export default async function FichaPage({ params }: Props) {
               />
               <div className="flex min-w-0 flex-col items-start gap-1">
                 <span className="max-w-full font-bold break-words text-fg">{concesionario.nombre}</span>
-                <span className="flex items-center gap-1.5 rounded-lg border border-brand/40 px-2 py-0.5 text-xs font-bold text-brand">
-                  <Store size={14} aria-hidden="true" />
-                  Concesionario
-                </span>
+                <InsigniaConcesionario tipo="concesionario" verificado={concesionario.verificado} />
               </div>
             </div>
+            <div className="mt-4 border-t border-line pt-3">
+              <EstadisticasVendedor {...concesionario.estadisticas} />
+            </div>
             <Link
-              href={urlExplorar({ ...SIN_FILTROS, vendedor: auto.user_id })}
+              href={`${urlExplorar({ ...SIN_FILTROS, vendedor: auto.user_id })}#${ANCLA_AUTOS}`}
               className="flex min-h-[44px] items-center text-sm font-bold text-brand"
             >
               Ver más autos de este vendedor

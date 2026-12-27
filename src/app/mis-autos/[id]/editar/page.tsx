@@ -2,6 +2,8 @@ import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { z } from "zod";
 import { EditarForm, type AutoEditable } from "@/components/autos/EditarForm";
+import { obtenerLimitesCuenta } from "@/lib/constants";
+import { obtenerMiPerfil } from "@/lib/perfil";
 import { createClient, getUsuario } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -16,12 +18,16 @@ export default async function EditarPage({ params }: { params: Promise<{ id: str
   if (!user) redirect(`/login?next=/mis-autos/${id}/editar`);
 
   const supabase = await createClient();
-  const { data, error } = await supabase
-    .from("vehiculos")
-    .select("id, marca, modelo, anio, precio_usd, km, transmision, combustible, ciudad, descripcion, whatsapp, imagenes, estado_cauchos, aire_acondicionado, cantidad_duenos, papeles, llaves, color, placa_ultimo_digito, condicion_tags")
-    .eq("id", id)
-    .eq("user_id", user.id)
-    .maybeSingle<AutoEditable>();
+  const [{ data, error }, perfil] = await Promise.all([
+    supabase
+      .from("vehiculos")
+      .select("id, marca, modelo, anio, precio_usd, km, transmision, combustible, ciudad, descripcion, whatsapp, imagenes, estado_cauchos, aire_acondicionado, cantidad_duenos, papeles, llaves, color, placa_ultimo_digito, condicion_tags")
+      .eq("id", id)
+      .eq("user_id", user.id)
+      .maybeSingle<AutoEditable>(),
+    obtenerMiPerfil(),
+  ]);
+  const tipoCuenta = perfil?.tipo ?? "particular";
 
   if (error) throw new Error(`Editar: ${error.code} ${error.message}`);
   if (!data) notFound();
@@ -34,7 +40,7 @@ export default async function EditarPage({ params }: { params: Promise<{ id: str
           {data.marca} {data.modelo} {data.anio}
         </p>
       </div>
-      <EditarForm auto={data} />
+      <EditarForm auto={data} tipoCuenta={tipoCuenta} maxFotos={obtenerLimitesCuenta(tipoCuenta).maxFotos} />
     </div>
   );
 }

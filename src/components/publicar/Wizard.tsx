@@ -4,13 +4,15 @@ import { useCallback, useState } from "react";
 import Link from "next/link";
 import { Check, CheckCircle2 } from "lucide-react";
 import { publicarVehiculo } from "@/app/publicar/actions";
-import type { EspecificacionesExtra } from "@/types/vehiculo";
+import type { EspecificacionesExtra, Perfil } from "@/types/vehiculo";
 import { Paso1Datos, type DatosVehiculoPaso1 } from "./Paso1Datos";
 import { Paso2Fotos } from "./Paso2Fotos";
 import { Paso3Contacto } from "./Paso3Contacto";
 
 interface WizardProps {
   initialWhatsapp?: string;
+  tipoCuenta: Perfil["tipo"];
+  maxFotos: number;
 }
 
 const SIN_EXTRAS: EspecificacionesExtra = {
@@ -24,7 +26,7 @@ const SIN_EXTRAS: EspecificacionesExtra = {
   condicion_tags: [],
 };
 
-export function Wizard({ initialWhatsapp = "" }: WizardProps) {
+export function Wizard({ initialWhatsapp = "", tipoCuenta, maxFotos }: WizardProps) {
   const [paso, setPaso] = useState<1 | 2 | 3>(1);
   const [cargando, setCargando] = useState(false);
   const [publicadoExito, setPublicadoExito] = useState(false);
@@ -175,6 +177,8 @@ export function Wizard({ initialWhatsapp = "" }: WizardProps) {
           <Paso2Fotos
             imagenesSubidas={formulario.imagenes}
             onChange={setImagenes}
+            tipoCuenta={tipoCuenta}
+            maxFotos={maxFotos}
             onSiguiente={() => setPaso(3)}
             onAtras={() => setPaso(1)}
           />

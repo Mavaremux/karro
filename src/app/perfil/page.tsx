@@ -4,8 +4,10 @@ import Link from "next/link";
 import { redirect } from "next/navigation";
 import { Car } from "lucide-react";
 import { BotonCerrarSesion } from "@/components/layout/BotonCerrarSesion";
+import { EstadoCuenta } from "@/components/perfil/EstadoCuenta";
 import { PerfilEditor } from "@/components/perfil/PerfilEditor";
-import { obtenerMiPerfil } from "@/lib/perfil";
+import { MIN_VENTAS_CONCESIONARIO_VERIFICADO } from "@/lib/constants";
+import { obtenerMiPerfil, obtenerMisEstadisticas } from "@/lib/perfil";
 import { createClient, getUsuario } from "@/lib/supabase/server";
 import { formatearPrecio, urlImagen } from "@/lib/utils";
 import type { Vehiculo } from "@/types/vehiculo";
@@ -24,8 +26,9 @@ export default async function PerfilPage() {
   if (!user) redirect("/login?next=/perfil");
 
   const supabase = await createClient();
-  const [perfil, { data: autos, error }] = await Promise.all([
+  const [perfil, estadisticas, { data: autos, error }] = await Promise.all([
     obtenerMiPerfil(),
+    obtenerMisEstadisticas(),
     supabase
       .from("vehiculos")
       .select("id, marca, modelo, anio, precio_usd, imagenes, estado")
@@ -39,6 +42,7 @@ export default async function PerfilPage() {
   if (error) throw new Error(`Perfil, autos: ${error.code} ${error.message}`);
 
   const correo = user.email ?? "";
+  const tipo = perfil?.tipo ?? "particular";
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-4">
@@ -53,7 +57,15 @@ export default async function PerfilPage() {
           banner_url: perfil?.banner_url ?? null,
         }}
         correo={correo}
-        concesionario={perfil?.tipo === "concesionario"}
+      />
+
+      <EstadoCuenta
+        tipo={tipo}
+        verificado={
+          tipo === "concesionario" &&
+          (estadisticas?.vendidos_total ?? 0) >= MIN_VENTAS_CONCESIONARIO_VERIFICADO
+        }
+        estadisticas={estadisticas}
       />
 
       <section className="flex flex-col gap-3">

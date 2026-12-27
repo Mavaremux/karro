@@ -3,7 +3,10 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { z } from "zod";
+import { obtenerLimitesCuenta } from "@/lib/constants";
+import { obtenerMiPerfil } from "@/lib/perfil";
 import { createClient } from "@/lib/supabase/server";
+import { mensajeLimite } from "@/lib/utils";
 import { columnasExtra, edicionSchema } from "@/lib/validators";
 
 /** Sesión e id verificados en el servidor: una Server Action es un endpoint público. */
@@ -51,11 +54,6 @@ export async function eliminarVehiculo(id: string): Promise<string | null> {
   return null;
 }
 
-/** Mismo conjunto en cualquier orden. edicionSchema ya rechazó las repetidas. */
-function mismasFotos(guardadas: string[], recibidas: string[]): boolean {
-  return guardadas.length === recibidas.length && recibidas.every((url) => guardadas.includes(url));
-}
-
 export async function actualizarVehiculo(id: string, datos: unknown): Promise<string | null> {
   const { supabase, userId, idValido } = await preparar(id);
   const fallo = "No se pudieron guardar los cambios. Reintenta.";
@@ -65,17 +63,21 @@ export async function actualizarVehiculo(id: string, datos: unknown): Promise<st
   if (!cambios.success) return cambios.error.issues[0].message;
   const v = cambios.data;
 
-  // Las URLs del cliente solo sirven para ordenar: deben ser exactamente las ya guardadas.
+  // El tope sale del tipo de cuenta real. Quien ya tenía más fotos las conserva, pero no suma.
   if (v.imagenes) {
-    const { data: actual, error } = await supabase
-      .from("vehiculos")
-      .select("imagenes")
-      .eq("id", id)
-      .eq("user_id", userId)
-      .maybeSingle<{ imagenes: string[] }>();
-    if (error || !actual) return fallo;
-    if (!mismasFotos(actual.imagenes, v.imagenes)) {
-      return "Las fotos del anuncio cambiaron. Recarga la página y vuelve a ordenarlas.";
+    const [perfil, { data: actual, error }] = await Promise.all([
+      obtenerMiPerfil(),
+      supabase
+        .from("vehiculos")
+        .select("imagenes")
+        .eq("id", id)
+        .eq("user_id", userId)
+        .maybeSingle<{ imagenes: string[] }>(),
+    ]);
+    if (error || !actual || perfil === undefined) return fallo;
+    const { maxFotos } = obtenerLimitesCuenta(perfil?.tipo);
+    if (v.imagenes.length > Math.max(maxFotos, actual.imagenes.length)) {
+      return `Máximo ${maxFotos} fotos permitidas`;
     }
   }
 
@@ -98,7 +100,7 @@ export async function actualizarVehiculo(id: string, datos: unknown): Promise<st
 
   if (error || data.length === 0) {
     if (error) console.error("Editar:", error.code, error.message);
-    return fallo;
+    return (error && mensajeLimite(error)) ?? fallo;
   }
   // Con "layout" cubre /, /mis-autos, /perfil y /autos/[id].
   revalidatePath("/", "layout");

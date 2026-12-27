@@ -6,10 +6,14 @@ import {
   CONDICION_TAGS,
   ESTADO_CAUCHOS,
   LLAVES_OPCIONES,
+  CIUDADES,
   MAX_BIO,
   MAX_COLOR,
   MAX_DETALLE_REPORTE,
+  MAX_FOTOS_CONCESIONARIO,
+  MAX_NOMBRE_COMERCIAL,
   MAX_NOMBRE_PUBLICO,
+  MAX_NOTA_SOLICITUD,
   PAPELES_OPCIONES,
 } from "@/lib/constants";
 import type { EspecificacionesExtra } from "@/types/vehiculo";
@@ -111,8 +115,15 @@ export function columnasExtra(v: EspecificacionesExtra): EspecificacionesExtra {
   };
 }
 
-/** Esquema zod para validar el formulario completo de publicación */
-export const vehiculoSchema = extrasSchema.extend({
+const imagenesSchema = (maxFotos: number) =>
+  z
+    .array(cloudinaryUrlSchema)
+    .min(1, "Agrega al menos una foto")
+    .max(maxFotos, `Máximo ${maxFotos} fotos permitidas`)
+    .refine((urls) => new Set(urls).size === urls.length, "Hay fotos repetidas");
+
+/** Paso 1 de Publicar: todo menos fotos y contacto. */
+export const paso1Schema = extrasSchema.extend({
   marca: z.string({ error: "Selecciona una marca" }).min(1, "Selecciona una marca"),
   modelo: z
     .string({ error: "Escribe el modelo" })
@@ -140,19 +151,16 @@ export const vehiculoSchema = extrasSchema.extend({
     .enum(["gasolina", "diesel", "hibrido", "electrico", "gas"])
     .optional(),
   ciudad: z.string({ error: "Selecciona una ciudad" }).min(1, "Selecciona una ciudad"),
-  descripcion: z.string().max(500, "La descripción admite hasta 500 caracteres").optional(),
-  whatsapp: whatsappSchema,
-  imagenes: z
-    .array(cloudinaryUrlSchema)
-    .min(1, "Agrega al menos una foto")
-    .max(8, "Máximo 8 fotos permitidas")
-    .refine((urls) => new Set(urls).size === urls.length, "Hay fotos repetidas"),
 });
 
-export type VehiculoForm = z.infer<typeof vehiculoSchema>;
+const datosSchema = paso1Schema.extend({
+  descripcion: z.string().max(500, "La descripción admite hasta 500 caracteres").optional(),
+  whatsapp: whatsappSchema,
+});
 
-/** Paso 1 de Publicar: todo menos fotos y contacto. */
-export const paso1Schema = vehiculoSchema.omit({ imagenes: true, whatsapp: true, descripcion: true });
+/** Publicación completa. maxFotos sale del tipo de cuenta leído en el servidor, nunca del cliente. */
+export const crearVehiculoSchema = (maxFotos: number) =>
+  datosSchema.extend({ imagenes: imagenesSchema(maxFotos) });
 
 /** Primer mensaje de cada campo, para mostrarlo junto a su control. */
 export type Errores = Partial<Record<string, string>>;
@@ -167,7 +175,7 @@ export function erroresPorCampo(error: z.ZodError | undefined): Errores {
  * Lo único que el dueño puede editar. Zod descarta cualquier otra clave
  * (id, user_id, estado, created_at…), así que nunca llega al update.
  */
-export const edicionSchema = vehiculoSchema
+export const edicionSchema = datosSchema
   .pick({
     precio_usd: true,
     km: true,
@@ -185,8 +193,8 @@ export const edicionSchema = vehiculoSchema
     placa_ultimo_digito: true,
     condicion_tags: true,
   })
-  // Solo llega si se reordenó. La acción exige que sean las mismas fotos ya guardadas.
-  .extend({ imagenes: vehiculoSchema.shape.imagenes.optional() });
+  // Solo llega si cambiaron las fotos. Aquí va el tope absoluto; el de la cuenta lo revisa la acción.
+  .extend({ imagenes: imagenesSchema(MAX_FOTOS_CONCESIONARIO).optional() });
 
 export const reporteSchema = z.object({
   vehiculo_id: z.uuid("Este anuncio no es válido"),
@@ -196,6 +204,29 @@ export const reporteSchema = z.object({
     .trim()
     .max(MAX_DETALLE_REPORTE, `El detalle admite hasta ${MAX_DETALLE_REPORTE} caracteres`)
     .optional(),
+});
+
+/** "j123456789" o "J-12345678-9" -> "J-12345678-9" */
+const rifSchema = z
+  .string()
+  .transform((v) => v.toUpperCase().replace(/[^A-Z0-9]/g, ""))
+  .pipe(z.string().regex(/^[VEJPGC]\d{9}$/, "Escribe el RIF completo: J-12345678-9"))
+  .transform((v) => `${v[0]}-${v.slice(1, 9)}-${v[9]}`);
+
+/** Zod descarta cualquier otra clave (estado, user_id…), y la base tampoco permite escribirlas. */
+export const solicitudConcesionarioSchema = z.object({
+  nombre_comercial: z
+    .string({ error: "Escribe el nombre comercial" })
+    .trim()
+    .min(2, "Escribe el nombre comercial")
+    .max(MAX_NOMBRE_COMERCIAL, `El nombre admite hasta ${MAX_NOMBRE_COMERCIAL} caracteres`),
+  ciudad: z.enum(CIUDADES, { error: "Selecciona una ciudad" }),
+  whatsapp: whatsappSchema,
+  rif: z.preprocess(vacioANull, rifSchema.nullable()),
+  nota: z.preprocess(
+    vacioANull,
+    z.string().trim().max(MAX_NOTA_SOLICITUD, `La nota admite hasta ${MAX_NOTA_SOLICITUD} caracteres`).nullable()
+  ),
 });
 
 const correoSchema = z

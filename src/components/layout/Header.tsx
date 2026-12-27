@@ -2,6 +2,7 @@ import Link from "next/link";
 import { KarroLogo } from "@/components/ui/KarroLogo";
 import { obtenerMiPerfil } from "@/lib/perfil";
 import { getUsuario } from "@/lib/supabase/server";
+import { obtenerConcesionario } from "@/lib/vendedores";
 import { TRANSFORMACION_AVATAR_MINI, TRANSFORMACION_BANNER, urlImagen } from "@/lib/utils";
 import { MenuUsuario } from "./MenuUsuario";
 import { ModalConcesionarios } from "./ModalConcesionarios";
@@ -11,6 +12,7 @@ export async function Header() {
   const user = await getUsuario();
   // Sin fila en perfiles se degrada a la inicial y el correo abreviado.
   const perfil = await obtenerMiPerfil();
+  const concesionario = user && perfil?.tipo === "concesionario" ? await obtenerConcesionario(user.id) : null;
 
   return (
     <header className="sticky top-0 z-40 border-b border-white/10">
@@ -35,7 +37,8 @@ export async function Header() {
             <MenuUsuario
               correo={user.email ?? ""}
               nombre={perfil?.nombre_publico ?? null}
-              concesionario={perfil?.tipo === "concesionario"}
+              tipo={perfil?.tipo}
+              verificado={concesionario?.verificado ?? false}
               avatar={urlImagen(perfil?.avatar_url, TRANSFORMACION_AVATAR_MINI)}
               banner={urlImagen(perfil?.banner_url, TRANSFORMACION_BANNER)}
             />

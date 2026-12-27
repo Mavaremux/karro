@@ -38,7 +38,7 @@ export const SIN_FILTROS: Filtros = {
 export type ParametrosURL = { [clave: string]: string | string[] | undefined };
 
 /** Id de la zona de filtros y resultados: los enlaces de la portada bajan hasta ella. */
-export const ANCLA_AUTOS = "autos";
+export const ANCLA_AUTOS = "catalogo";
 
 export const POR_PAGINA = 12;
 const MAX_PAGINAS = 50;

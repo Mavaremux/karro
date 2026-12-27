@@ -5,12 +5,13 @@
 
 ## 1. Visión y filosofía del MVP
 KARRO es un marketplace automotriz para Venezuela: rápido, interactivo y directo.
-- **Objetivo:** que cualquier persona pueda publicar, eliminar, ver, comparar y elegir vehículos sin fricción, desde el celular.
+- **Objetivo:** que cualquier persona pueda publicar, eliminar, ver, comparar y elegir vehículos sin fricción, desde el celular, que sepan que es un lugar de confiar.
 - **Regla de oro:** si una función no aporta directamente a buscar o publicar un auto rápido, **no entra al MVP**.
-- Cero formularios tediosos, navegación fluida, decisiones rápidas.
+- Cero formularios tediosos, navegación fluida, decisiones rápidas, animaciones intuitivas, todo seguro.
 - **Definición de terminado:** publicar un auto en menos de 60 segundos desde un celular.
 - Moneda de precios: USD. Idioma de la interfaz: español.
-- Roles desde el inicio: **particular** y **concesionario** (misma cuenta, campo `tipo` en el perfil; el concesionario muestra una insignia).
+- Roles desde el inicio: **particular** y **concesionario** (misma cuenta, campo `tipo` en el perfil; el concesionario muestra una insignia). `tipo` solo se cambia desde el dashboard de Supabase.
+- **0 cuotas, 0 financiamiento y 0 pagos dentro de la página.** La cuenta de concesionario es gratis y se solicita con un formulario.
 
 ## 2. Stack obligatorio (no cambiar sin preguntar)
 - **Next.js** (App Router, carpeta `src/app`), TypeScript.
@@ -19,7 +20,7 @@ KARRO es un marketplace automotriz para Venezuela: rápido, interactivo y direct
 - **Cloudinary**: subida directa desde el cliente con *upload preset unsigned*; en Supabase solo se guarda la URL.
 - **Vercel**: despliegue.
 - Librerías extra permitidas: `zod`, `browser-image-compression`, `lucide-react`. Cualquier otra, preguntar antes.
-- **Prohibido en el MVP:** ORMs (Prisma/Drizzle), Redux/Zustand, Docker, panel de admin, chat interno, pagos, tests extensos.
+- **Prohibido en el MVP:** ORMs (Prisma/Drizzle), Redux/Zustand, Docker, panel de admin, pagos, tests extensos.
 - **Higiene de migración:** verificar que no queden residuos de iteraciones anteriores (MongoDB, Railway, variables huérfanas o endpoints sin uso) antes de cerrar el MVP.
 
 ## 3. Identidad visual (estilo Binance: oscuro, denso, números protagonistas)
@@ -57,12 +58,13 @@ Uso: `bg-ink`, `bg-card`, `border-line`, `bg-brand`, `text-fg`, `text-mute`, `te
 ## 4. Funcionalidades core (en este orden de prioridad)
 1. **Publicar (3 pasos, un solo componente cliente con estado local):**
    - Paso 1: marca, modelo, año, precio, km, transmisión, combustible, ciudad. Usar selects y chips, mínimo texto libre.
-   - Paso 2: fotos (hasta 8). Comprimir en el cliente antes de subir. Subir a Cloudinary en paralelo con barra de progreso. La primera foto es la portada.
+   - Paso 2: fotos (hasta 8; 16 si la cuenta es de concesionario). Comprimir en el cliente antes de subir. Subir a Cloudinary en paralelo con barra de progreso. La primera foto es la portada.
    - Paso 3: WhatsApp de contacto (prellenado desde el perfil) y descripción opcional. Publicar.
 2. **Explorar:** grilla de tarjetas con filtros en tiempo real (precio, año, marca, ciudad). El estado de los filtros vive en la URL (`?marca=toyota&precio_max=15000`). Paginación con "cargar más".
 3. **Comparar:** hasta 3 vehículos lado a lado. Selección con un botón en cada tarjeta. IDs guardados en `localStorage` y reflejados en la URL (`/comparar?ids=a,b,c`).
 4. **Ficha del vehículo:** galería deslizable, especificaciones clave, insignia de concesionario si aplica, botón fijo "Contactar por WhatsApp" (`https://wa.me/<numero>?text=...` con el nombre del auto).
-5. **Mis autos:** lista propia con botón eliminar (confirmación simple) y marcar como vendido.
+5. **Mis autos:** lista propia con botón eliminar (confirmación simple), marcar como vendido y editar (incluye agregar, quitar y reordenar fotos).
+6. **Concesionarios:** solicitud desde el modal, insignia en tarjetas, ficha y perfil, y tasa de cierre histórica en la ficha y en el perfil. Reglas en la sección 6.
 
 ## 5. Estructura de carpetas
 ```text
@@ -73,7 +75,8 @@ karro/
 ├─ .env.local                 # NO se sube a git
 ├─ next.config.ts
 ├─ supabase/
-│  └─ schema.sql              # esquema + RLS (sección 6)
+│  ├─ schema.sql              # esquema + RLS (sección 6)
+│  └─ 001…007_*.sql           # migraciones, en orden y una sola vez
 └─ src/
    ├─ app/
    │  ├─ layout.tsx           # fuente, tema, barra inferior
@@ -163,6 +166,20 @@ create policy "vehiculos: borrar propio" on public.vehiculos for delete to authe
 - Las consultas usan el cliente de Supabase directamente; la seguridad la imponen las políticas RLS, no el código del cliente.
 - Estados del MVP: `vehiculos.estado` usa `activo` y `vendido` de forma intencional (no exigir `borrador` ni `pausado` en el MVP).
 
+### Límites por tipo de cuenta (`007_concesionarios.sql`)
+| | Particular | Concesionario |
+|---|---|---|
+| Fotos por vehículo | 8 | 16 |
+| Publicaciones cada 24 h | 5 | 25 |
+| Insignia | ninguna | `Concesionario`; `Concesionario verificado` con más de 5 ventas (6 o más) |
+
+- Los impone la base con triggers (`limites_cuenta()`). `src/lib/constants.ts` es su espejo para la interfaz: si cambia uno, cambiar el otro.
+- `vehiculos_metricas_log`: una fila por auto publicado, para siempre. Borrar un anuncio no libera cupo diario ni mejora la tasa de cierre. Sin acceso para `anon` ni `authenticated`.
+- Tasa de cierre = vendidos / publicados de toda la vida de la cuenta. Las ventas las declara el vendedor: la interfaz debe decirlo siempre.
+- Lectura: `perfiles_publicos` (totales, solo concesionarios) y `mis_estadisticas()` (los propios).
+- `solicitudes_concesionario`: máximo una pendiente por persona. Se aprueban a mano; el SQL está al final de la migración.
+- No volver a ejecutar 001 ni 005 después de 007.
+
 ## 7. Variables de entorno (`.env.example`)
 ```text
 NEXT_PUBLIC_SUPABASE_URL=
@@ -194,6 +211,7 @@ Nunca usar la `service_role` key en el cliente ni subirla al repositorio.
 - [ ] **F4.** Ficha del vehículo con galería y botón de WhatsApp. *(Cierre: datos reales + 375px OK + commit)*
 - [ ] **F5.** Comparador de hasta 3 autos. *(Cierre: sync URL/localStorage + 375px OK + commit)*
 - [ ] **F6.** Mis autos: eliminar y marcar como vendido, insignia de concesionario. *(Cierre: ownership/RLS verificado + 375px OK + commit)*
+- [ ] **F6b.** Concesionarios: límites por cuenta, solicitud, insignias y tasa de cierre. *(Cierre: 007 ejecutada en Supabase + prueba con una cuenta real + commit)*
 - [ ] **F7.** Pulido: estados vacíos, errores, metadatos y Open Graph para compartir por WhatsApp, 10 a 15 autos reales de prueba, sin residuos de stacks previos.
 
 ## 10. Fuera del MVP (no implementar aunque parezca fácil)

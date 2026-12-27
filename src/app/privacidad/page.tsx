@@ -12,6 +12,7 @@ const SECCIONES = [
     parrafos: [
       "Si creas una cuenta: tu correo y, si los agregas, tu nombre, descripción y fotos de perfil. La contraseña la gestiona nuestro proveedor de acceso y nosotros no podemos verla.",
       "Si publicas: los datos del vehículo, sus fotos y el WhatsApp de contacto.",
+      "Si solicitas una cuenta de concesionario: el nombre comercial, la ciudad, el WhatsApp y, si los agregas, el RIF y la nota.",
       "Si reportas un anuncio: el motivo y el detalle que escribas. No guardamos quién lo envió.",
     ],
   },
@@ -19,7 +20,7 @@ const SECCIONES = [
     titulo: "Qué es público",
     parrafos: [
       "Todo lo que pones en un anuncio activo lo puede ver cualquiera, incluido el número de WhatsApp. Si no quieres mostrar tu número personal, usa otro para vender.",
-      "Tu correo no aparece en tus anuncios. En las cuentas de concesionario también son públicos el nombre, la descripción y las imágenes del perfil.",
+      "Tu correo no aparece en tus anuncios. En las cuentas de concesionario también son públicos el nombre, la descripción y las imágenes del perfil, además de cuántos autos ha publicado y vendido.",
     ],
   },
   {
@@ -44,6 +45,7 @@ const SECCIONES = [
     titulo: "Cómo borrar",
     parrafos: [
       "Puedes editar o eliminar tus anuncios desde “Mis autos” y cambiar tu perfil cuando quieras. Las fotos de un anuncio eliminado dejan de mostrarse, pero pueden permanecer un tiempo en el servicio de imágenes.",
+      "Al eliminar un anuncio conservamos solo la fecha en que lo publicaste y si se vendió, para tus totales y el límite diario de publicaciones. Se borra junto con tu cuenta.",
     ],
   },
 ];

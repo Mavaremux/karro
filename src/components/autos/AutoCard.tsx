@@ -2,15 +2,17 @@ import Image from "next/image";
 import Link from "next/link";
 import { Car } from "lucide-react";
 import { formatearKm, formatearPrecio, urlImagen } from "@/lib/utils";
+import type { Concesionario } from "@/lib/vendedores";
 import { FavoritoButton } from "./FavoritoButton";
+import { InsigniaConcesionario } from "./InsigniaConcesionario";
 import type { Vehiculo } from "@/types/vehiculo";
 
 export type AutoResumen = Pick<
   Vehiculo,
-  "id" | "marca" | "modelo" | "anio" | "precio_usd" | "km" | "ciudad" | "imagenes"
+  "id" | "user_id" | "marca" | "modelo" | "anio" | "precio_usd" | "km" | "ciudad" | "imagenes"
 >;
 
-export function AutoCard({ auto }: { auto: AutoResumen }) {
+export function AutoCard({ auto, concesionario }: { auto: AutoResumen; concesionario?: Concesionario }) {
   const portada = urlImagen(auto.imagenes[0], "f_auto,q_auto,c_limit,w_800");
 
   const nombre = `${auto.marca} ${auto.modelo} ${auto.anio}`;
@@ -33,6 +35,11 @@ export function AutoCard({ auto }: { auto: AutoResumen }) {
             />
           ) : (
             <Car size={32} className="text-mute" aria-label="Sin foto" />
+          )}
+          {concesionario && (
+            <span className="absolute bottom-1.5 left-1.5 flex rounded-lg bg-ink/85">
+              <InsigniaConcesionario tipo="concesionario" verificado={concesionario.verificado} size="sm" />
+            </span>
           )}
         </div>
         <div className="flex flex-col gap-0.5 p-2.5">

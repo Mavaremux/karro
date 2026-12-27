@@ -1,60 +1,57 @@
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 
-const MS_SALIDA = 180;
+const MS_SALIDA = 380; // igual que .karro-focus-out
+const MS_PAUSA = 80;
 
 interface Props {
-  prefijo: string;
   palabras: string[];
   className?: string;
-  palabraClassName?: string;
+  /** Ciclo completo: entrada, lectura, salida y pausa. */
   intervaloMs?: number;
 }
 
-/** Prefijo fijo y una palabra que cambia. Los lectores de pantalla solo oyen la primera. */
-export function TextoIntercambioBlur({
-  prefijo,
-  palabras,
-  className,
-  palabraClassName,
-  intervaloMs = 2400,
-}: Props) {
+/**
+ * Una frase que cambia sin cruzarse con la anterior: visible → saliendo → pausa → entra la
+ * siguiente. Solo hay una montada a la vez. Es decorativo: quien lo usa pone el texto accesible.
+ */
+export function TextoIntercambioBlur({ palabras, className, intervaloMs = 4400 }: Props) {
   const [indice, setIndice] = useState(0);
-  const [saliendo, setSaliendo] = useState(false);
+  const [fase, setFase] = useState<"visible" | "saliendo" | "pausa">("visible");
   const ranura = useRef<HTMLSpanElement>(null);
   const medida = useRef<HTMLSpanElement>(null);
   const total = palabras.length;
 
   useEffect(() => {
     if (total < 2 || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    let ciclo: ReturnType<typeof setInterval> | undefined;
-    let cambio: ReturnType<typeof setTimeout> | undefined;
+    let espera: ReturnType<typeof setTimeout> | undefined;
 
-    function parar() {
-      clearInterval(ciclo);
-      clearTimeout(cambio);
-      setSaliendo(false);
+    function leer() {
+      setFase("visible");
+      espera = setTimeout(salir, intervaloMs - MS_SALIDA - MS_PAUSA);
     }
-    function alternar() {
-      parar();
-      if (document.visibilityState === "hidden") return;
-      ciclo = setInterval(() => {
-        setSaliendo(true);
-        cambio = setTimeout(() => {
-          setIndice((i) => (i + 1) % total);
-          setSaliendo(false);
-        }, MS_SALIDA);
-      }, intervaloMs);
+    function salir() {
+      setFase("saliendo");
+      espera = setTimeout(pausar, MS_SALIDA);
+    }
+    // La siguiente ya está en su sitio, invisible: la ranura toma su ancho antes de que entre.
+    function pausar() {
+      setIndice((i) => (i + 1) % total);
+      setFase("pausa");
+      espera = setTimeout(leer, MS_PAUSA);
+    }
+    function alCambiarVisibilidad() {
+      clearTimeout(espera);
+      if (document.visibilityState === "visible") leer();
     }
 
-    alternar();
-    document.addEventListener("visibilitychange", alternar);
+    alCambiarVisibilidad();
+    document.addEventListener("visibilitychange", alCambiarVisibilidad);
     return () => {
-      document.removeEventListener("visibilitychange", alternar);
-      clearInterval(ciclo);
-      clearTimeout(cambio);
+      document.removeEventListener("visibilitychange", alCambiarVisibilidad);
+      clearTimeout(espera);
     };
   }, [total, intervaloMs]);
 
@@ -63,32 +60,33 @@ export function TextoIntercambioBlur({
     const texto = medida.current;
     if (!texto) return;
     const observador = new ResizeObserver(() => {
-      if (ranura.current) ranura.current.style.width = `${texto.getBoundingClientRect().width}px`;
+      if (ranura.current) ranura.current.style.width = `${texto.offsetWidth}px`;
     });
     observador.observe(texto);
     return () => observador.disconnect();
   }, []);
 
   return (
-    <span className={className}>
-      <span className="sr-only">
-        {prefijo} {palabras[0]}
-      </span>
-      <span aria-hidden="true" className="inline-flex items-baseline gap-[0.26em] whitespace-nowrap">
-        <span>{prefijo}</span>
+    // Centrada y sin overflow-hidden: ni la cursiva ni el halo del desenfoque se cortan.
+    <span
+      ref={ranura}
+      aria-hidden="true"
+      className={cn(
+        "inline-flex justify-center whitespace-nowrap transition-[width] duration-[560ms] ease-(--ease-focus) motion-reduce:transition-none",
+        className
+      )}
+    >
+      <span ref={medida} className="shrink-0">
         <span
-          ref={ranura}
-          className="transition-[width] duration-[380ms] ease-(--ease-focus) motion-reduce:transition-none"
+          key={indice}
+          className={cn(
+            "inline-block",
+            fase === "visible" && "karro-focus-in",
+            fase === "saliendo" && "karro-focus-out",
+            fase === "pausa" && "opacity-0"
+          )}
         >
-          <span ref={medida} className="inline-block">
-            <span
-              key={indice}
-              className={cn("inline-block", saliendo ? "karro-focus-out" : "karro-focus-in", palabraClassName)}
-              style={{ "--dur": saliendo ? `${MS_SALIDA}ms` : "340ms" } as CSSProperties}
-            >
-              {palabras[indice]}
-            </span>
-          </span>
+          {palabras[indice]}
         </span>
       </span>
     </span>
