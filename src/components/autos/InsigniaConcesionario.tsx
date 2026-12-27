@@ -9,9 +9,9 @@ interface Props {
 }
 
 const EXPLICACION_VERIFICADO =
-  "Concesionario verificado por volumen: más de 5 vehículos marcados como vendidos en KARRO.";
+  "Concesionario verificado: KARRO revisó su nombre comercial y su RIF.";
 
-/** Verificado depende solo de las ventas declaradas: la explicación lo dice siempre. */
+/** Verificado lo otorga KARRO a mano (008); no depende de las ventas. */
 export function InsigniaConcesionario({ tipo, verificado, size = "md" }: Props) {
   if (tipo !== "concesionario") return null;
 

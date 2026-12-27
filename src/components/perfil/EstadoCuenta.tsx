@@ -2,17 +2,18 @@ import { EstadisticasVendedor } from "@/components/autos/EstadisticasVendedor";
 import { InsigniaConcesionario } from "@/components/autos/InsigniaConcesionario";
 import { ModalConcesionarios } from "@/components/layout/ModalConcesionarios";
 import { obtenerLimitesCuenta } from "@/lib/constants";
-import type { Estadisticas, Perfil } from "@/types/vehiculo";
-import { ProgresoVerificado } from "./ProgresoVerificado";
+import type { Estadisticas, MiConcesionario, Perfil } from "@/types/vehiculo";
+import { EstadoVerificacion } from "./EstadoVerificacion";
 
 interface Props {
   tipo: Perfil["tipo"];
-  verificado: boolean;
+  /** null: sin datos todavía. undefined: no se pudieron leer. */
+  negocio: MiConcesionario | null | undefined;
   /** null: no se pudieron leer. */
   estadisticas: Estadisticas | null;
 }
 
-export function EstadoCuenta({ tipo, verificado, estadisticas }: Props) {
+export function EstadoCuenta({ tipo, negocio, estadisticas }: Props) {
   const { maxFotos, cuotaDiaria } = obtenerLimitesCuenta(tipo);
   const concesionario = tipo === "concesionario";
 
@@ -21,7 +22,7 @@ export function EstadoCuenta({ tipo, verificado, estadisticas }: Props) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="text-lg font-bold text-fg">Tu cuenta</h2>
         {concesionario ? (
-          <InsigniaConcesionario tipo={tipo} verificado={verificado} />
+          <InsigniaConcesionario tipo={tipo} verificado={negocio?.verificacion === "aprobada"} />
         ) : (
           <span className="rounded-lg border border-line px-2 py-1 text-xs font-bold text-fg">Particular</span>
         )}
@@ -30,13 +31,10 @@ export function EstadoCuenta({ tipo, verificado, estadisticas }: Props) {
         {maxFotos} fotos por auto · {cuotaDiaria} publicaciones cada 24&nbsp;h
       </p>
       {estadisticas && <EstadisticasVendedor {...estadisticas} />}
-      {concesionario
-        ? estadisticas && <ProgresoVerificado vendidos={estadisticas.vendidos_total} />
-        : (
-          <ModalConcesionarios className="flex min-h-[44px] items-center justify-center rounded-xl border border-line text-sm font-bold text-fg active:bg-card-2">
-            Solicitar cuenta de concesionario
-          </ModalConcesionarios>
-        )}
+      {concesionario && negocio !== undefined && <EstadoVerificacion negocio={negocio} />}
+      <ModalConcesionarios className="flex min-h-[44px] items-center justify-center rounded-xl border border-line text-sm font-bold text-fg active:bg-card-2">
+        {concesionario ? "Datos del negocio" : "Activar cuenta de concesionario"}
+      </ModalConcesionarios>
     </section>
   );
 }

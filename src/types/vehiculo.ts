@@ -51,6 +51,28 @@ export type Estadisticas = {
   tasa_cierre_pct: number | null;
 };
 
+/** Datos del negocio (008). Los escribe su dueño. */
+export type DatosConcesionario = {
+  nombre_comercial: string;
+  ciudad: string;
+  modalidad: "local" | "consignacion" | "ambos";
+  direccion: string | null;
+  mapa_url: string | null;
+  zona: string | null;
+  experiencia: "menos_1" | "1_3" | "4_10" | "mas_10";
+  responsable_nombre: string;
+  responsable_cargo: string;
+  whatsapp: string;
+  enlace: string | null;
+  rif: string | null;
+};
+
+/** La fila completa. verificacion solo la cambia KARRO. */
+export type MiConcesionario = DatosConcesionario & {
+  verificacion: "sin_solicitar" | "pendiente" | "aprobada" | "rechazada";
+  motivo_rechazo: string | null;
+};
+
 /** Tipo del perfil de usuario */
 export type Perfil = {
   id: string;

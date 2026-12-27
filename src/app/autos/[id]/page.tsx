@@ -7,6 +7,7 @@ import { BotonCompartir } from "@/components/autos/BotonCompartir";
 import { BotonComprar } from "@/components/autos/BotonComprar";
 import { BotonReportar } from "@/components/autos/BotonReportar";
 import { FavoritoButton } from "@/components/autos/FavoritoButton";
+import { DatosNegocio } from "@/components/autos/DatosNegocio";
 import { EstadisticasVendedor } from "@/components/autos/EstadisticasVendedor";
 import { Galeria } from "@/components/autos/Galeria";
 import { InsigniaConcesionario } from "@/components/autos/InsigniaConcesionario";
@@ -161,6 +162,7 @@ export default async function FichaPage({ params }: Props) {
                 <InsigniaConcesionario tipo="concesionario" verificado={concesionario.verificado} />
               </div>
             </div>
+            <DatosNegocio negocio={concesionario.negocio} verificado={concesionario.verificado} />
             <div className="mt-4 border-t border-line pt-3">
               <EstadisticasVendedor {...concesionario.estadisticas} />
             </div>

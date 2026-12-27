@@ -7,13 +7,17 @@ import {
   ESTADO_CAUCHOS,
   LLAVES_OPCIONES,
   CIUDADES,
+  EXPERIENCIA,
   MAX_BIO,
+  MAX_CARGO,
   MAX_COLOR,
   MAX_DETALLE_REPORTE,
+  MAX_DIRECCION,
   MAX_FOTOS_CONCESIONARIO,
   MAX_NOMBRE_COMERCIAL,
   MAX_NOMBRE_PUBLICO,
-  MAX_NOTA_SOLICITUD,
+  MAX_RESPONSABLE,
+  MAX_ZONA,
   PAPELES_OPCIONES,
 } from "@/lib/constants";
 import type { EspecificacionesExtra } from "@/types/vehiculo";
@@ -213,21 +217,79 @@ const rifSchema = z
   .pipe(z.string().regex(/^[VEJPGC]\d{9}$/, "Escribe el RIF completo: J-12345678-9"))
   .transform((v) => `${v[0]}-${v.slice(1, 9)}-${v[9]}`);
 
-/** Zod descarta cualquier otra clave (estado, user_id…), y la base tampoco permite escribirlas. */
-export const solicitudConcesionarioSchema = z.object({
-  nombre_comercial: z
-    .string({ error: "Escribe el nombre comercial" })
-    .trim()
-    .min(2, "Escribe el nombre comercial")
-    .max(MAX_NOMBRE_COMERCIAL, `El nombre admite hasta ${MAX_NOMBRE_COMERCIAL} caracteres`),
+const textoSchema = (min: number, max: number, mensaje: string) =>
+  z.string({ error: mensaje }).trim().min(min, mensaje).max(max, `Admite hasta ${max} caracteres`);
+
+/** Los enlaces que da Google Maps al compartir. Mismo patrón que negocios_concesionario_mapa (008). */
+const MAPA =
+  /^https:\/\/(maps\.app\.goo\.gl\/|goo\.gl\/maps\/|maps\.google\.com\/|(www\.)?google\.(com|co\.ve)\/maps)\S*$/;
+
+/** "@miautos" -> "https://instagram.com/miautos"; "miautos.com" -> "https://miautos.com" */
+function normalizarEnlace(valor: string): string {
+  const v = valor.trim();
+  if (v.startsWith("@")) return `https://instagram.com/${v.slice(1)}`;
+  return `https://${v.replace(/^https?:\/\//i, "")}`;
+}
+
+const negocioSchema = z.object({
+  nombre_comercial: textoSchema(2, MAX_NOMBRE_COMERCIAL, "Escribe el nombre comercial"),
   ciudad: z.enum(CIUDADES, { error: "Selecciona una ciudad" }),
-  whatsapp: whatsappSchema,
-  rif: z.preprocess(vacioANull, rifSchema.nullable()),
-  nota: z.preprocess(
+  experiencia: z.enum(EXPERIENCIA.map((o) => o.value), { error: "Indica la experiencia" }),
+  enlace: z.preprocess(
     vacioANull,
-    z.string().trim().max(MAX_NOTA_SOLICITUD, `La nota admite hasta ${MAX_NOTA_SOLICITUD} caracteres`).nullable()
+    z
+      .string()
+      .transform(normalizarEnlace)
+      .pipe(
+        z
+          .url({ protocol: /^https$/, hostname: z.regexes.domain, error: "Escribe @tucuenta o tu página web" })
+          .max(200, "Admite hasta 200 caracteres")
+      )
+      .nullable()
   ),
 });
+
+/** Lo que no corresponde a la modalidad se guarda vacío, aunque se haya escrito antes de cambiarla. */
+const nuloSchema = z.unknown().transform(() => null);
+const conLocalSchema = {
+  direccion: textoSchema(5, MAX_DIRECCION, "Escribe la dirección del local"),
+  mapa_url: z.preprocess(
+    vacioANull,
+    z
+      .string()
+      .trim()
+      .max(500, "Usa el enlace corto de Google Maps")
+      .regex(MAPA, "Pega el enlace de Compartir de Google Maps")
+      .nullable()
+  ),
+  zona: nuloSchema,
+};
+const ubicacionSchema = z.discriminatedUnion(
+  "modalidad",
+  [
+    z.object({ modalidad: z.enum(["local", "ambos"]), ...conLocalSchema }),
+    z.object({
+      modalidad: z.literal("consignacion"),
+      direccion: nuloSchema,
+      mapa_url: nuloSchema,
+      zona: textoSchema(2, MAX_ZONA, "Escribe la zona donde atiendes"),
+    }),
+  ],
+  { error: "Indica cómo trabajas" }
+);
+
+const responsableSchema = z.object({
+  responsable_nombre: textoSchema(3, MAX_RESPONSABLE, "Escribe el nombre del responsable"),
+  responsable_cargo: textoSchema(2, MAX_CARGO, "Escribe su cargo"),
+  whatsapp: whatsappSchema,
+  rif: z.preprocess(vacioANull, rifSchema.nullable()),
+});
+
+/** Un esquema por paso del alta. */
+export const PASOS_CONCESIONARIO = [negocioSchema, ubicacionSchema, responsableSchema] as const;
+
+/** Zod descarta cualquier otra clave (verificacion, user_id…), y la base tampoco permite escribirlas. */
+export const concesionarioSchema = negocioSchema.and(ubicacionSchema).and(responsableSchema);
 
 const correoSchema = z
   .string()
