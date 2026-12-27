@@ -2,7 +2,10 @@
 
 import { revalidatePath } from "next/cache";
 import { createClient, getUsuario } from "@/lib/supabase/server";
-import { columnasExtra, vehiculoSchema } from "@/lib/validators";
+import { obtenerLimitesCuenta } from "@/lib/constants";
+import { obtenerMiPerfil } from "@/lib/perfil";
+import { mensajeLimite } from "@/lib/utils";
+import { columnasExtra, crearVehiculoSchema } from "@/lib/validators";
 
 /** Publica un auto del usuario con sesión. Devuelve el error, o null si se publicó. */
 export async function publicarVehiculo(datos: unknown): Promise<string | null> {
@@ -11,7 +14,11 @@ export async function publicarVehiculo(datos: unknown): Promise<string | null> {
   // Sin redirect: se perderían los datos y las fotos ya cargadas en el formulario.
   if (!(await getUsuario())) return sesionVencida;
 
-  const auto = vehiculoSchema.safeParse(datos);
+  const fallo = "No se pudo registrar el vehículo. Por favor, intenta de nuevo.";
+  const perfil = await obtenerMiPerfil();
+  if (perfil === undefined) return fallo; // sin el tipo de cuenta no se sabe el límite de fotos
+
+  const auto = crearVehiculoSchema(obtenerLimitesCuenta(perfil?.tipo).maxFotos).safeParse(datos);
   if (!auto.success) return auto.error.issues[0].message;
   const v = auto.data;
 
@@ -34,9 +41,7 @@ export async function publicarVehiculo(datos: unknown): Promise<string | null> {
 
   if (error) {
     console.error("Publicar:", error.code, error.message);
-    return error.code === "PGRST301"
-      ? sesionVencida
-      : "No se pudo registrar el vehículo. Por favor, intenta de nuevo.";
+    return error.code === "PGRST301" ? sesionVencida : (mensajeLimite(error) ?? fallo);
   }
   revalidatePath("/", "layout");
   return null;

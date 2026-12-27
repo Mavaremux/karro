@@ -20,7 +20,7 @@ export function TextoEnfoqueEmpuje({
   extension,
   className,
   extensionClassName,
-  delayExtensionMs = 520,
+  delayExtensionMs = 680,
 }: Props) {
   const retardo = { "--delay": `${delayExtensionMs}ms` } as CSSProperties;
 
@@ -30,10 +30,10 @@ export function TextoEnfoqueEmpuje({
         {base} {extension}
       </span>
       <span aria-hidden="true" className="inline-flex items-baseline whitespace-nowrap">
-        <span className="karro-focus-in">{base}</span>
+        <span className="karro-focus-in [--dur:650ms]">{base}</span>
         <span className="karro-expandir inline-grid" style={retardo}>
           {/* El espacio va dentro: cerrada, la extensión no descentra la base. */}
-          <span className={cn("karro-focus-in min-w-0 pl-[0.26em]", extensionClassName)}>{extension}</span>
+          <span className={cn("karro-focus-in min-w-0 [--dur:820ms] pl-[0.26em]", extensionClassName)}>{extension}</span>
         </span>
       </span>
     </span>

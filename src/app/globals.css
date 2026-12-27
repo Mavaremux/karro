@@ -23,7 +23,45 @@ body {
   padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
 }
 
-/* Fondo del Hero: solo se animan transform y opacity. */
+@media (prefers-reduced-motion: no-preference) {
+  html { scroll-behavior: smooth; }
+}
+
+/* Titular de la portada, afín al wordmark. Si un contenedor recorta, necesita pr-[0.18em]. */
+.karro-display {
+  font-family: var(--font-display), var(--font-sans);
+  font-style: italic;
+  font-weight: 800;
+  letter-spacing: -0.045em;
+  line-height: 0.96;
+}
+
+/* Fondo de la portada: foco naranja arriba, halo frío abajo y trama inclinada como el logo. */
+.portada-luz {
+  background:
+    radial-gradient(48rem 30rem at 44% 26%, rgb(255 106 0 / 0.13), transparent 70%),
+    radial-gradient(60rem 36rem at 64% 88%, rgb(255 255 255 / 0.025), transparent 70%);
+}
+.portada-cuadricula {
+  overflow: hidden;
+  opacity: 0.04;
+  mask-image: radial-gradient(ellipse 65% 70% at 50% 42%, #000, transparent);
+}
+.portada-cuadricula::before {
+  content: "";
+  position: absolute;
+  inset: 0 -20%;
+  background-image:
+    linear-gradient(#fff 1px, transparent 1px),
+    linear-gradient(90deg, #fff 1px, transparent 1px);
+  background-size: 64px 64px;
+  transform: skewX(-12deg);
+}
+
+.karro-wheel-drift { animation: karro-wheel-drift 90s linear infinite; }
+@keyframes karro-wheel-drift { to { transform: rotate(1turn); } }
+
+/* Fondo de /login: solo se animan transform y opacity. */
 .hero-cuadricula {
   background-image:
     linear-gradient(var(--color-line) 1px, transparent 1px),
@@ -57,24 +95,24 @@ body {
  * --dur y --delay ajustan cada uso. Los keyframes de entrada no llevan "to": terminan en el
  * estado natural del elemento y no dejan una capa de filtro activa.
  */
-:root { --ease-focus: cubic-bezier(0.22, 1, 0.36, 1); }
+:root { --ease-focus: cubic-bezier(0.16, 1, 0.3, 1); }
 
-/* 1. Enfoque: de borroso a nítido, sin desplazamiento. */
-.karro-focus-in { animation: karro-focus-in var(--dur, 360ms) var(--ease-focus) var(--delay, 0ms) both; }
-@keyframes karro-focus-in { from { opacity: 0; filter: blur(11px); } }
+/* 1. Enfoque: frena desde la izquierda hasta quedar nítido. */
+.karro-focus-in { animation: karro-focus-in var(--dur, 680ms) var(--ease-focus) var(--delay, 0ms) both; }
+@keyframes karro-focus-in { from { opacity: 0; filter: blur(10px); transform: translate3d(-12px, 0, 0); } }
 
 /* 2. Salida de la palabra que se intercambia. */
-.karro-focus-out { animation: karro-focus-out var(--dur, 200ms) ease-in both; }
-@keyframes karro-focus-out { to { opacity: 0; filter: blur(8px); } }
+.karro-focus-out { animation: karro-focus-out var(--dur, 380ms) var(--ease-focus) both; }
+@keyframes karro-focus-out { to { opacity: 0; filter: blur(8px); transform: translate3d(8px, 0, 0); } }
 
 /* 3. Aparición limpia: por letra en TextoEscrituraLimpia, o por bloque con --dur más largo. */
-.karro-char-in { animation: karro-char-in var(--dur, 90ms) ease-out var(--delay, 0ms) both; }
+.karro-char-in { animation: karro-char-in var(--dur, 220ms) ease-out var(--delay, 0ms) both; }
 @keyframes karro-char-in { from { opacity: 0; } }
 
 /* Abre el ancho de la extensión en TextoEnfoqueEmpuje; el centrado empuja la base. */
 .karro-expandir {
   grid-template-columns: 1fr;
-  animation: karro-expandir 480ms var(--ease-focus) var(--delay, 0ms) both;
+  animation: karro-expandir 820ms var(--ease-focus) var(--delay, 0ms) both;
 }
 @keyframes karro-expandir { from { grid-template-columns: 0fr; } }
 
@@ -85,12 +123,15 @@ body {
 @media (prefers-reduced-motion: reduce) {
   .karro-focus-in,
   .karro-focus-out,
-  .karro-char-in {
+  .karro-char-in,
+  .karro-wheel-drift {
     animation: none !important;
-    opacity: 1 !important;
     filter: none !important;
     transform: none !important;
   }
+  .karro-focus-in,
+  .karro-focus-out,
+  .karro-char-in { opacity: 1 !important; }
   .karro-expandir { animation: none !important; grid-template-columns: 1fr !important; }
 }
 

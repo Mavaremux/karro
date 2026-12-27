@@ -1,6 +1,6 @@
 import { cache } from "react";
 import { createClient, getUsuario } from "@/lib/supabase/server";
-import type { Perfil } from "@/types/vehiculo";
+import type { Estadisticas, Perfil } from "@/types/vehiculo";
 
 export type MiPerfil = Pick<Perfil, "tipo" | "nombre_publico" | "bio" | "avatar_url" | "banner_url">;
 
@@ -24,5 +24,13 @@ export const obtenerMiPerfil = cache(async (): Promise<MiPerfil | null | undefin
     console.error("Perfil:", error.code, error.message);
     return undefined;
   }
+  return data;
+});
+
+/** Totales propios de por vida, también para particulares. null: no se pudieron leer. */
+export const obtenerMisEstadisticas = cache(async (): Promise<Estadisticas | null> => {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("mis_estadisticas").maybeSingle<Estadisticas>();
+  if (error) console.error("Estadísticas:", error.code, error.message);
   return data;
 });

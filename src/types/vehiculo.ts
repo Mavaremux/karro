@@ -44,6 +44,13 @@ export type Vehiculo = EspecificacionesExtra & {
   created_at: string;
 };
 
+/** Totales de por vida de un vendedor (007). tasa_cierre_pct: null si no ha publicado nada. */
+export type Estadisticas = {
+  publicados_total: number;
+  vendidos_total: number;
+  tasa_cierre_pct: number | null;
+};
+
 /** Tipo del perfil de usuario */
 export type Perfil = {
   id: string;

@@ -1,4 +1,6 @@
 import { redirect } from "next/navigation";
+import { obtenerLimitesCuenta } from "@/lib/constants";
+import { obtenerMiPerfil } from "@/lib/perfil";
 import { createClient } from "@/lib/supabase/server";
 import { TextoEnfoqueEmpuje } from "@/components/ui/TextoEnfoqueEmpuje";
 import { TextoEscrituraLimpia } from "@/components/ui/TextoEscrituraLimpia";
@@ -20,26 +22,34 @@ export default async function PublicarPage() {
     redirect("/login?next=/publicar");
   }
 
-  // Prellena el WhatsApp con el de su última publicación.
-  const { data: ultimo } = await supabase
-    .from("vehiculos")
-    .select("whatsapp")
-    .eq("user_id", user.id)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle<{ whatsapp: string }>();
+  const [{ data: ultimo }, perfil] = await Promise.all([
+    // Prellena el WhatsApp con el de su última publicación.
+    supabase
+      .from("vehiculos")
+      .select("whatsapp")
+      .eq("user_id", user.id)
+      .order("created_at", { ascending: false })
+      .limit(1)
+      .maybeSingle<{ whatsapp: string }>(),
+    obtenerMiPerfil(),
+  ]);
+  const tipoCuenta = perfil?.tipo ?? "particular";
 
   return (
     <div className="flex flex-col">
       <div className="border-b border-line bg-card px-4 py-3">
         <h1 className="text-lg font-bold text-fg">
-          <TextoEnfoqueEmpuje base="Publicar" extension="auto" delayExtensionMs={300} />
+          <TextoEnfoqueEmpuje base="Publicar" extension="auto" />
         </h1>
         <p className="text-xs text-mute">
-          <TextoEscrituraLimpia texto="Completa los datos en 3 pasos rápidos" maxMs={800} />
+          <TextoEscrituraLimpia texto="Completa los datos en 3 pasos rápidos" />
         </p>
       </div>
-      <Wizard initialWhatsapp={ultimo?.whatsapp ?? ""} />
+      <Wizard
+        initialWhatsapp={ultimo?.whatsapp ?? ""}
+        tipoCuenta={tipoCuenta}
+        maxFotos={obtenerLimitesCuenta(tipoCuenta).maxFotos}
+      />
     </div>
   );
 }

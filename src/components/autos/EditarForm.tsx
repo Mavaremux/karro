@@ -4,13 +4,14 @@ import Link from "next/link";
 import { unstable_rethrow } from "next/navigation";
 import { useState, useTransition } from "react";
 import { actualizarVehiculo } from "@/app/mis-autos/actions";
+import { AvisoFotosConcesionario } from "@/components/publicar/AvisoFotosConcesionario";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
 import { CIUDADES, COMBUSTIBLES, TRANSMISIONES } from "@/lib/constants";
 import { enfocarPrimerError } from "@/lib/utils";
 import { edicionSchema, erroresPorCampo } from "@/lib/validators";
-import type { EspecificacionesExtra, Vehiculo } from "@/types/vehiculo";
+import type { EspecificacionesExtra, Perfil, Vehiculo } from "@/types/vehiculo";
 import { CamposEspecificacionesExtra } from "./CamposEspecificacionesExtra";
 import { OrdenadorFotos } from "./OrdenadorFotos";
 
@@ -33,7 +34,13 @@ export type AutoEditable = Pick<
 
 const SIN_ESPECIFICAR = { value: "", label: "Sin especificar" };
 
-export function EditarForm({ auto }: { auto: AutoEditable }) {
+interface Props {
+  auto: AutoEditable;
+  tipoCuenta: Perfil["tipo"];
+  maxFotos: number;
+}
+
+export function EditarForm({ auto, tipoCuenta, maxFotos }: Props) {
   const [campos, setCampos] = useState({
     precio: String(auto.precio_usd),
     km: auto.km === null ? "" : String(auto.km),
@@ -54,7 +61,8 @@ export function EditarForm({ auto }: { auto: AutoEditable }) {
     condicion_tags: auto.condicion_tags,
   });
   const [fotos, setFotos] = useState(auto.imagenes);
-  const ordenCambiado = fotos.some((url, i) => url !== auto.imagenes[i]);
+  const [subiendo, setSubiendo] = useState(false);
+  const fotosCambiadas = fotos.length !== auto.imagenes.length || fotos.some((url, i) => url !== auto.imagenes[i]);
   const [intentado, setIntentado] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pendiente, iniciar] = useTransition();
@@ -73,7 +81,7 @@ export function EditarForm({ auto }: { auto: AutoEditable }) {
     whatsapp: campos.whatsapp,
     descripcion: campos.descripcion,
     ...extras,
-    imagenes: ordenCambiado ? fotos : undefined,
+    imagenes: fotosCambiadas ? fotos : undefined,
   };
   // Los errores aparecen al primer intento y desde ahí se corrigen en vivo.
   const { success: valido, error: invalido } = edicionSchema.safeParse(datos);
@@ -86,7 +94,7 @@ export function EditarForm({ auto }: { auto: AutoEditable }) {
 
   function guardar(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    if (pendiente) return;
+    if (pendiente || subiendo) return;
     setError(null);
     if (!valido) {
       setIntentado(true);
@@ -105,12 +113,19 @@ export function EditarForm({ auto }: { auto: AutoEditable }) {
   }
 
   return (
-    <form
-      noValidate
-      onSubmit={guardar}
-      className="flex flex-col gap-5 rounded-xl border border-line bg-card p-4"
-    >
-      <OrdenadorFotos fotos={fotos} onChange={setFotos} cambiado={ordenCambiado} />
+    <div className="flex flex-col gap-5 rounded-xl border border-line bg-card p-4">
+      {/* Fuera del <form>: el aviso abre un modal con su propio formulario. */}
+      <div className="flex flex-col gap-1">
+        <OrdenadorFotos
+          fotos={fotos}
+          onChange={setFotos}
+          cambiado={fotosCambiadas}
+          maxFotos={maxFotos}
+          onSubiendo={setSubiendo}
+        />
+        <AvisoFotosConcesionario tipoCuenta={tipoCuenta} fotos={fotos.length} />
+      </div>
+      <form noValidate onSubmit={guardar} className="flex flex-col gap-5">
       <div className="grid grid-cols-2 gap-4">
         <Input
           id="precio"
@@ -200,10 +215,11 @@ export function EditarForm({ auto }: { auto: AutoEditable }) {
         >
           Cancelar
         </Link>
-        <Button type="submit" size="lg" className="px-2 text-sm whitespace-nowrap" disabled={pendiente}>
-          {pendiente ? "Guardando…" : "Guardar cambios"}
+        <Button type="submit" size="lg" className="px-2 text-sm whitespace-nowrap" disabled={pendiente || subiendo}>
+          {pendiente ? "Guardando…" : subiendo ? "Subiendo fotos…" : "Guardar cambios"}
         </Button>
       </div>
-    </form>
+      </form>
+    </div>
   );
 }

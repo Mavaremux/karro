@@ -1,6 +1,6 @@
 import { Fragment, type CSSProperties } from "react";
 
-const MS_LETRA = 90;
+const MS_LETRA = 220; // igual que .karro-char-in
 
 interface Props {
   texto: string;
@@ -15,9 +15,9 @@ interface Props {
 export function TextoEscrituraLimpia({
   texto,
   className,
-  charDelayMs = 42,
+  charDelayMs = 45,
   baseDelayMs = 0,
-  maxMs = 1100,
+  maxMs = 1450,
 }: Props) {
   const palabras = texto.split(" ").map((p) => Array.from(p));
   const total = palabras.reduce((n, p) => n + p.length, 0);

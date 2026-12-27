@@ -21,9 +21,7 @@ export function PorQueKarro() {
           <p className="mx-auto mt-3 max-w-xl text-sm text-mute">
             <TextoEscrituraLimpia
               texto="El marketplace automotriz directo de Venezuela: sin rodeos, sin comisiones y trato real por WhatsApp."
-              charDelayMs={28}
-              baseDelayMs={300}
-              maxMs={900}
+              baseDelayMs={500}
             />
           </p>
         </ActivarEnViewport>
@@ -32,7 +30,7 @@ export function PorQueKarro() {
             {PILARES.map(({ pill, texto }, i) => (
               <li
                 key={pill}
-                className="karro-char-in flex flex-col items-start gap-2.5 [--dur:400ms]"
+                className="karro-char-in flex flex-col items-start gap-2.5 [--dur:650ms]"
                 style={{ "--delay": `${i * 90}ms` } as CSSProperties}
               >
                 <span className="rounded-full bg-brand px-3 py-1 text-sm font-bold text-ink">{pill}</span>

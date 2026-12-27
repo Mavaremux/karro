@@ -28,7 +28,7 @@ export function ComoFunciona() {
         <ActivarEnViewport>
           <h2 className="karro-focus-in text-2xl font-bold tracking-tight text-fg">Cómo funciona</h2>
           <p className="mt-2 text-sm text-mute">
-            <TextoEscrituraLimpia texto="Tres pasos para comprar, tres para vender." baseDelayMs={200} maxMs={900} />
+            <TextoEscrituraLimpia texto="Tres pasos para comprar, tres para vender." baseDelayMs={300} />
           </p>
         </ActivarEnViewport>
         <div className="mt-8 grid gap-10 md:grid-cols-2">
@@ -39,7 +39,7 @@ export function ComoFunciona() {
                 {pasos.map((paso, i) => (
                   <li
                     key={paso.titulo}
-                    className="karro-char-in flex gap-4 [--dur:400ms]"
+                    className="karro-char-in flex gap-4 [--dur:650ms]"
                     style={{ "--delay": `${i * 120}ms` } as CSSProperties}
                   >
                     <span

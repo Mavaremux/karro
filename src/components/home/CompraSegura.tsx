@@ -21,8 +21,7 @@ export function CompraSegura() {
           <p className="mt-2 max-w-xl text-sm text-mute">
             <TextoEscrituraLimpia
               texto="KARRO no revisa los carros ni recibe pagos. Antes de entregar dinero, haz esto:"
-              baseDelayMs={200}
-              maxMs={900}
+              baseDelayMs={300}
             />
           </p>
         </ActivarEnViewport>
@@ -31,7 +30,7 @@ export function CompraSegura() {
             {CONSEJOS.map(({ icon: Icon, titulo, texto }, i) => (
               <li
                 key={titulo}
-                className="karro-char-in flex gap-3 [--dur:400ms]"
+                className="karro-char-in flex gap-3 [--dur:650ms]"
                 style={{ "--delay": `${i * 80}ms` } as CSSProperties}
               >
                 <Icon size={20} className="mt-0.5 shrink-0 text-good" aria-hidden="true" />

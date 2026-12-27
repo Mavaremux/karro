@@ -50,6 +50,12 @@ export const TRANSFORMACION_AVATAR = "f_auto,q_auto,c_fill,g_auto,w_256,h_256";
 export const TRANSFORMACION_AVATAR_MINI = "f_auto,q_auto,c_fill,g_auto,w_96,h_96";
 export const TRANSFORMACION_BANNER = "f_auto,q_auto,c_fill,g_auto,w_1344,h_448";
 
+/** Mensaje para la persona si la base rechazó por un límite de la cuenta (007). Ningún otro error pasa. */
+export function mensajeLimite(error: { code: string; hint: string | null; message: string }): string | null {
+  const esLimite = error.code === "P0001" && ["limite_fotos", "limite_diario"].includes(error.hint ?? "");
+  return esLimite ? error.message : null;
+}
+
 /** Tras un envío inválido, lleva a la persona al primer campo marcado con error. */
 export function enfocarPrimerError(form: HTMLFormElement) {
   requestAnimationFrame(() =>

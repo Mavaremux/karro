@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { Car, ChevronDown, PlusCircle, Store, UserRound } from "lucide-react";
+import { InsigniaConcesionario } from "@/components/autos/InsigniaConcesionario";
 import { Avatar } from "@/components/perfil/Avatar";
 import { cn } from "@/lib/utils";
 import { BotonCerrarSesion } from "./BotonCerrarSesion";
@@ -22,7 +23,8 @@ const ITEM =
 interface MenuUsuarioProps {
   correo: string;
   nombre: string | null;
-  concesionario: boolean;
+  tipo: string | undefined;
+  verificado: boolean;
   avatar: string | null;
   banner: string | null;
 }
@@ -32,7 +34,7 @@ export function MenuUsuario(props: MenuUsuarioProps) {
   return <Menu key={usePathname()} {...props} />;
 }
 
-function Menu({ correo, nombre, concesionario, avatar, banner }: MenuUsuarioProps) {
+function Menu({ correo, nombre, tipo, verificado, avatar, banner }: MenuUsuarioProps) {
   const [abierto, setAbierto] = useState(false);
   const raiz = useRef<HTMLDivElement>(null);
   const boton = useRef<HTMLButtonElement>(null);
@@ -101,11 +103,7 @@ function Menu({ correo, nombre, concesionario, avatar, banner }: MenuUsuarioProp
             <Avatar foto={avatar} inicial={inicial} className="h-14 w-14 border-2 border-ink text-xl" />
             <span className="max-w-full truncate font-bold text-fg">{visible}</span>
             <span className="max-w-full truncate text-xs text-mute">{correo}</span>
-            {concesionario && (
-              <span className="mt-1 rounded-lg border border-brand/40 px-2 py-0.5 text-xs font-bold text-brand">
-                Concesionario
-              </span>
-            )}
+            <InsigniaConcesionario tipo={tipo} verificado={verificado} size="sm" />
           </div>
           <div id="menu-usuario" role="menu" aria-label="Tu cuenta" className="py-1">
             {ENLACES.map(({ href, label, icon: Icon }) => (
