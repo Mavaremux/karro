@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSyncExternalStore } from "react";
 import { Check } from "lucide-react";
 import { Button } from "@/components/ui/Button";
+import { KarroLogo } from "@/components/ui/KarroLogo";
 import { Modal } from "@/components/ui/Modal";
 
 const CLAVE = "karro_bienvenida_vista";
@@ -47,7 +48,10 @@ export function ModalBienvenida({ mostrarInicial }: { mostrarInicial: boolean })
 
   return (
     <Modal abierto={mostrarInicial && !yaVista} onCerrar={marcarVista} titulo="Bienvenida a KARRO">
-      <p className="pr-10 text-xs font-bold text-brand">KARRO · Marketplace automotriz</p>
+      <div className="flex items-center gap-3 pr-10">
+        <KarroLogo className="h-5 w-auto shrink-0" />
+        <p className="text-xs font-bold text-mute">Marketplace automotriz</p>
+      </div>
       <h2 className="mt-3 text-[1.75rem] leading-[1.1] font-bold tracking-tight">
         Compra y vende tu carro sin intermediarios.
       </h2>

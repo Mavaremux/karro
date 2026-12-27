@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { KarroLogo } from "@/components/ui/KarroLogo";
 import { getUsuario } from "@/lib/supabase/server";
 import { ModalConcesionarios } from "./ModalConcesionarios";
 
@@ -19,11 +20,8 @@ export async function Footer() {
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 pt-8">
         <div className="flex flex-col gap-6 md:flex-row md:justify-between">
           <div>
-            <p className="text-xl font-bold tracking-tight">
-              <span className="text-fg">KAR</span>
-              <span className="text-brand">RO</span>
-            </p>
-            <p className="mt-1 text-sm text-mute">Directo entre comprador y vendedor en Venezuela.</p>
+            <KarroLogo className="h-6 w-auto" />
+            <p className="mt-2 text-sm text-mute">Directo entre comprador y vendedor en Venezuela.</p>
           </div>
           <nav aria-label="Pie de página" className="grid grid-cols-2 gap-x-8 sm:flex sm:flex-wrap sm:gap-x-6">
             {enlaces.map(({ href, label }) => (

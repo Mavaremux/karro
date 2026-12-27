@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { KarroLogo } from "@/components/ui/KarroLogo";
 import { obtenerMiPerfil } from "@/lib/perfil";
 import { getUsuario } from "@/lib/supabase/server";
 import { TRANSFORMACION_AVATAR_MINI, TRANSFORMACION_BANNER, urlImagen } from "@/lib/utils";
@@ -19,12 +20,9 @@ export async function Header() {
         className="absolute inset-0 -z-10 bg-ink supports-[backdrop-filter:blur(1px)]:bg-ink/70 supports-[backdrop-filter:blur(1px)]:backdrop-blur-md supports-[backdrop-filter:blur(1px)]:backdrop-saturate-150"
       />
       <div className="flex h-14 items-center justify-between gap-3 px-4 whitespace-nowrap">
-        <Link
-          href="/"
-          className="flex min-h-[44px] shrink-0 items-center text-xl font-bold tracking-tight"
-        >
-          <span className="text-fg">KAR</span>
-          <span className="text-brand">RO</span>
+        <Link href="/" className="flex min-h-[44px] shrink-0 items-center">
+          <KarroLogo decorative className="h-5 w-auto shrink-0 sm:h-6" />
+          <span className="sr-only">KARRO</span>
         </Link>
 
         <div className="flex min-w-0 items-center gap-2">

@@ -21,6 +21,7 @@ export const viewport: Viewport = {
   initialScale: 1,
   // Necesario para que env(safe-area-inset-*) tenga valor en iPhone.
   viewportFit: "cover",
+  themeColor: "#0A0A0B",
 };
 
 export default function RootLayout({
