@@ -42,7 +42,7 @@ export default async function PerfilPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-4">
-      <h1 className="text-xl font-bold text-fg">Mi perfil</h1>
+      <h1 className="karro-focus-in text-xl font-bold text-fg [--dur:300ms]">Mi perfil</h1>
 
       <PerfilEditor
         inicial={(perfil?.nombre_publico ?? correo).charAt(0) || "K"}

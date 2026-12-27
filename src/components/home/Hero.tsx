@@ -1,5 +1,7 @@
 import { Suspense } from "react";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { TextoEscrituraLimpia } from "@/components/ui/TextoEscrituraLimpia";
+import { TextoIntercambioBlur } from "@/components/ui/TextoIntercambioBlur";
 import type { Filtros } from "@/lib/filtros";
 import { createClient } from "@/lib/supabase/server";
 import { formatearPrecio, urlImagen } from "@/lib/utils";
@@ -8,6 +10,7 @@ import { Buscador } from "./Buscador";
 import { Spotlight, type AutoSpotlight } from "./Spotlight";
 
 const MAX_SPOTLIGHT = 5;
+const REMATES = ["rodeos.", "comisiones.", "intermediarios."];
 const COLUMNA = "hidden w-[26rem] shrink-0 lg:block";
 
 export function Hero({ filtros }: { filtros: Filtros }) {
@@ -22,10 +25,15 @@ export function Hero({ filtros }: { filtros: Filtros }) {
             Directo entre comprador y vendedor
           </p>
           <h1 className="text-[2rem] leading-[1.05] font-bold tracking-tight text-fg lg:text-5xl">
-            Tu próximo carro, <span className="block">sin rodeos.</span>
+            Tu próximo carro,{" "}
+            <TextoIntercambioBlur className="block" prefijo="sin" palabras={REMATES} />
           </h1>
           <p className="max-w-md text-sm text-mute lg:text-base">
-            Encuentra el tuyo y escríbele al dueño por WhatsApp.
+            <TextoEscrituraLimpia
+              texto="Encuentra el tuyo y escríbele al dueño por WhatsApp."
+              charDelayMs={30}
+              maxMs={950}
+            />
           </p>
           <Buscador filtros={filtros} />
         </div>

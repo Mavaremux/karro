@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
+import type { CSSProperties } from "react";
 import { redirect } from "next/navigation";
 import { KeyRound, MessageCircle, Smartphone } from "lucide-react";
+import { TextoEscrituraLimpia } from "@/components/ui/TextoEscrituraLimpia";
 import { rutaInterna } from "@/lib/auth";
 import { getUsuario } from "@/lib/supabase/server";
 import { LoginForm, type Modo } from "./LoginForm";
@@ -65,15 +67,15 @@ export default async function LoginPage({
 
       <div className="mx-auto grid w-full max-w-md items-center gap-12 px-4 py-6 lg:min-h-[calc(100dvh-8.5rem)] lg:max-w-5xl lg:grid-cols-2 lg:py-10">
         <div className="hidden flex-col gap-8 lg:flex">
-          <p className="karro-enter text-5xl leading-[1.05] font-bold tracking-tight text-fg">
-            Vende tu carro sin intermediarios.
+          <p className="text-5xl leading-[1.05] font-bold tracking-tight text-fg">
+            <TextoEscrituraLimpia texto="Vende tu carro sin intermediarios." />
           </p>
           <ul className="flex flex-col gap-4">
             {CONFIANZA.map(({ icon: Icon, texto }, i) => (
               <li
                 key={texto}
-                style={{ animationDelay: `${70 + i * 60}ms` }}
-                className="karro-enter flex items-center gap-3 text-fg"
+                style={{ "--dur": "300ms", "--delay": `${200 + i * 90}ms` } as CSSProperties}
+                className="karro-char-in flex items-center gap-3 text-fg"
               >
                 <Icon size={20} className="shrink-0 text-brand" aria-hidden="true" />
                 {texto}
@@ -82,7 +84,7 @@ export default async function LoginPage({
           </ul>
         </div>
 
-        <div className="w-full rounded-2xl border border-white/10 bg-white/[0.03] p-5 backdrop-blur-md sm:p-7 [--enter-dur:380ms] lg:max-w-md lg:justify-self-end">
+        <div className="w-full rounded-2xl border border-white/10 bg-white/[0.03] p-5 backdrop-blur-md sm:p-7 lg:max-w-md lg:justify-self-end">
           {user ? (
             <NuevaClaveForm correo={user.email ?? ""} />
           ) : (

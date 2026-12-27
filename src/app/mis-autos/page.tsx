@@ -34,7 +34,7 @@ export default async function MisAutosPage() {
   return (
     <div className="mx-auto flex w-full max-w-lg flex-col gap-4 px-4 py-4">
       <div>
-        <h1 className="text-xl font-bold text-fg">Mis autos</h1>
+        <h1 className="karro-focus-in text-xl font-bold text-fg [--dur:300ms]">Mis autos</h1>
         <p className="text-xs break-all text-mute">{user.email}</p>
       </div>
 

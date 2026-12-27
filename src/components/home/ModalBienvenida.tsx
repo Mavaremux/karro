@@ -52,7 +52,7 @@ export function ModalBienvenida({ mostrarInicial }: { mostrarInicial: boolean })
         <KarroLogo className="h-5 w-auto shrink-0" />
         <p className="text-xs font-bold text-mute">Marketplace automotriz</p>
       </div>
-      <h2 className="mt-3 text-[1.75rem] leading-[1.1] font-bold tracking-tight">
+      <h2 className="karro-focus-in mt-3 text-[1.75rem] leading-[1.1] font-bold tracking-tight">
         Compra y vende tu carro sin intermediarios.
       </h2>
       <p className="mt-3 text-sm text-mute">

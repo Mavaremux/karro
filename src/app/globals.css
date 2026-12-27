@@ -51,38 +51,54 @@ body {
   .hero-glow { animation: none; }
 }
 
-/* Entradas suaves. --enter-dur y --enter-delay se heredan: se ajustan desde el contenedor. */
-.karro-enter {
-  animation: karro-enter var(--enter-dur, 450ms) cubic-bezier(0.22, 1, 0.36, 1) var(--enter-delay, 0ms) both;
-}
+/*
+ * Texto en movimiento: tres efectos y ninguno más. Solo para títulos y frases protagonistas;
+ * nunca en tarjetas, precios, tablas ni campos (el blur repetido cuesta GPU en teléfonos modestos).
+ * --dur y --delay ajustan cada uso. Los keyframes de entrada no llevan "to": terminan en el
+ * estado natural del elemento y no dejan una capa de filtro activa.
+ */
+:root { --ease-focus: cubic-bezier(0.22, 1, 0.36, 1); }
 
-/* Mensajes de error: cortas y sin espera. */
-.karro-enter-fast {
-  --enter-y: 4px;
-  animation: karro-enter 220ms cubic-bezier(0.22, 1, 0.36, 1) both;
-}
+/* 1. Enfoque: de borroso a nítido, sin desplazamiento. */
+.karro-focus-in { animation: karro-focus-in var(--dur, 360ms) var(--ease-focus) var(--delay, 0ms) both; }
+@keyframes karro-focus-in { from { opacity: 0; filter: blur(11px); } }
 
-/* Sin "to": termina en el estado natural del elemento y no deja una capa activa. */
-@keyframes karro-enter {
-  from { opacity: 0; transform: translate3d(0, var(--enter-y, 10px), 0); }
+/* 2. Salida de la palabra que se intercambia. */
+.karro-focus-out { animation: karro-focus-out var(--dur, 200ms) ease-in both; }
+@keyframes karro-focus-out { to { opacity: 0; filter: blur(8px); } }
+
+/* 3. Aparición limpia: por letra en TextoEscrituraLimpia, o por bloque con --dur más largo. */
+.karro-char-in { animation: karro-char-in var(--dur, 90ms) ease-out var(--delay, 0ms) both; }
+@keyframes karro-char-in { from { opacity: 0; } }
+
+/* Abre el ancho de la extensión en TextoEnfoqueEmpuje; el centrado empuja la base. */
+.karro-expandir {
+  grid-template-columns: 1fr;
+  animation: karro-expandir 480ms var(--ease-focus) var(--delay, 0ms) both;
 }
+@keyframes karro-expandir { from { grid-template-columns: 0fr; } }
+
+/* ActivarEnViewport la pone solo bajo el fold. Al quitarla, las animaciones empiezan de cero. */
+[data-espera] :is(.karro-focus-in, .karro-char-in) { animation: none; opacity: 0; }
+[data-espera] .karro-expandir { animation: none; grid-template-columns: 0fr; }
 
 @media (prefers-reduced-motion: reduce) {
-  .karro-enter,
-  .karro-enter-fast {
+  .karro-focus-in,
+  .karro-focus-out,
+  .karro-char-in {
     animation: none !important;
     opacity: 1 !important;
+    filter: none !important;
     transform: none !important;
   }
+  .karro-expandir { animation: none !important; grid-template-columns: 1fr !important; }
 }
 
 /* Con un modal abierto, la página de atrás no se desplaza. */
 html:has(dialog[open]) { overflow: hidden; }
 
-.modal[open] {
-  --enter-y: 1.5rem;
-  animation: karro-enter 220ms cubic-bezier(0.2, 0.8, 0.2, 1);
-}
+.modal[open] { animation: modal-entra 220ms cubic-bezier(0.2, 0.8, 0.2, 1); }
+@keyframes modal-entra { from { opacity: 0; transform: translate3d(0, 1.5rem, 0); } }
 
 @media (prefers-reduced-motion: reduce) {
   .modal[open] { animation: none; }

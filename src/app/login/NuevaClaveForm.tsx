@@ -38,8 +38,8 @@ export function NuevaClaveForm({ correo }: { correo: string }) {
     // method="post": si se envía antes de cargar el JS, la contraseña no acaba en la URL.
     <form method="post" onSubmit={guardar} className="flex flex-col gap-4">
       <div>
-        <h1 className="karro-enter text-2xl font-bold text-fg [--enter-delay:50ms]">Crea tu contraseña nueva</h1>
-        <p className="karro-enter mt-1 [--enter-delay:100ms] text-sm break-words text-mute">Para {correo}</p>
+        <h1 className="karro-focus-in text-2xl font-bold text-fg [--dur:280ms]">Crea tu contraseña nueva</h1>
+        <p className="mt-1 text-sm break-words text-mute">Para {correo}</p>
       </div>
       {/* Para que el gestor de contraseñas la asocie a la cuenta correcta. */}
       <input type="hidden" name="username" autoComplete="username" value={correo} readOnly />
@@ -47,7 +47,7 @@ export function NuevaClaveForm({ correo }: { correo: string }) {
       <CampoClave id="confirmacion" label="Confirmar contraseña" nueva />
       <p className="text-xs text-mute">Mínimo {CLAVE_MIN} caracteres.</p>
       {error && (
-        <p role="alert" className="karro-enter-fast rounded-xl border border-bad/30 bg-bad/10 p-3.5 text-sm text-bad">
+        <p role="alert" className="karro-char-in rounded-xl border border-bad/30 bg-bad/10 p-3.5 text-sm text-bad [--dur:200ms]">
           {error}
         </p>
       )}

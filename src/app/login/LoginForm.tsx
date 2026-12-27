@@ -4,6 +4,7 @@ import { useState } from "react";
 import { MailCheck } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
+import { TextoEscrituraLimpia } from "@/components/ui/TextoEscrituraLimpia";
 import { COOKIE_RETORNO, RUTA_CALLBACK, RUTA_NUEVA_CLAVE, mensajeErrorAuth } from "@/lib/auth";
 import { CLAVE_MIN } from "@/lib/constants";
 import { iniciarCooldown, useCooldown } from "@/lib/cooldown";
@@ -182,7 +183,7 @@ export function LoginForm({ destino, aviso, google, modoInicial }: LoginFormProp
   }
 
   const alerta = error && (
-    <p role="alert" className="karro-enter-fast rounded-xl border border-bad/30 bg-bad/10 p-3.5 text-sm text-bad">
+    <p role="alert" className="karro-char-in rounded-xl border border-bad/30 bg-bad/10 p-3.5 text-sm text-bad [--dur:200ms]">
       {error}
     </p>
   );
@@ -190,17 +191,19 @@ export function LoginForm({ destino, aviso, google, modoInicial }: LoginFormProp
   if (enviado) {
     return (
       <div key="enviado" className="flex flex-col gap-4">
-        <MailCheck size={36} className="karro-enter text-brand" aria-hidden="true" />
+        <MailCheck size={36} className="karro-focus-in text-brand [--dur:280ms]" aria-hidden="true" />
         <div role="status" className="flex flex-col gap-2">
-          <h1 className="karro-enter text-2xl font-bold text-fg [--enter-delay:50ms]">Revisa tu correo</h1>
-          <p className="karro-enter font-bold break-all text-fg [--enter-delay:100ms]">{enviado.correo}</p>
-          <p className="karro-enter text-sm text-mute [--enter-delay:140ms]">{ENVIADO[enviado.modo]}</p>
-          <p className="karro-enter text-sm text-mute [--enter-delay:140ms]">
+          <h1 className="text-2xl font-bold text-fg">
+            <TextoEscrituraLimpia texto="Revisa tu correo" />
+          </h1>
+          <p className="font-bold break-all text-fg">{enviado.correo}</p>
+          <p className="text-sm text-mute">{ENVIADO[enviado.modo]}</p>
+          <p className="text-sm text-mute">
             Busca en la bandeja de entrada y en Spam, y ábrelo en este mismo navegador.
           </p>
         </div>
         {alerta}
-        <div className="karro-enter flex flex-col gap-4 [--enter-delay:180ms]">
+        <div className="flex flex-col gap-4">
           <Button
             variant="secondary"
             className="tabular-nums"
@@ -218,11 +221,11 @@ export function LoginForm({ destino, aviso, google, modoInicial }: LoginFormProp
   }
 
   return (
-    // Las keys por modo reinician la entrada. El selector no lleva: conserva el foco del teclado.
+    // La key del título reinicia su entrada al cambiar de modo. El selector no lleva: conserva el foco del teclado.
     <div key="formulario" className="flex flex-col gap-5">
       <div key={`titulo-${modo}`}>
-        <h1 className="karro-enter text-2xl font-bold text-fg [--enter-delay:50ms]">{textos.titulo}</h1>
-        <p className="karro-enter mt-1 [--enter-delay:100ms] text-sm text-mute">{textos.ayuda}</p>
+        <h1 className="karro-focus-in text-2xl font-bold text-fg [--dur:280ms]">{textos.titulo}</h1>
+        <p className="mt-1 text-sm text-mute">{textos.ayuda}</p>
       </div>
 
       {(modo === "entrar" || modo === "crear") && (
@@ -262,7 +265,7 @@ export function LoginForm({ destino, aviso, google, modoInicial }: LoginFormProp
         method="post"
         noValidate
         onSubmit={enviar}
-        className="karro-enter [--enter-delay:140ms] flex flex-col gap-4"
+        className="flex flex-col gap-4"
       >
         <Input
           id="correo"
@@ -299,7 +302,7 @@ export function LoginForm({ destino, aviso, google, modoInicial }: LoginFormProp
         </Button>
       )}
 
-      <div key={`enlaces-${modo}`} className="karro-enter [--enter-delay:180ms] flex flex-col items-start text-sm">
+      <div key={`enlaces-${modo}`} className="flex flex-col items-start text-sm">
         {modo === "entrar" && (
           <>
             <EnlaceModo onClick={() => cambiarModo("recuperar")} destacado>
