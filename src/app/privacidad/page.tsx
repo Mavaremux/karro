@@ -12,7 +12,7 @@ const SECCIONES = [
     parrafos: [
       "Si creas una cuenta: tu correo y, si los agregas, tu nombre, descripción y fotos de perfil. La contraseña la gestiona nuestro proveedor de acceso y nosotros no podemos verla.",
       "Si publicas: los datos del vehículo, sus fotos y el WhatsApp de contacto.",
-      "Si solicitas una cuenta de concesionario: el nombre comercial, la ciudad, el WhatsApp y, si los agregas, el RIF y la nota.",
+      "Si activas una cuenta de concesionario: los datos del negocio (nombre, ciudad, modalidad, experiencia y dirección o zona), el nombre, cargo y WhatsApp del responsable y, si los agregas, el RIF y tu Instagram o web.",
       "Si reportas un anuncio: el motivo y el detalle que escribas. No guardamos quién lo envió.",
     ],
   },
@@ -20,7 +20,7 @@ const SECCIONES = [
     titulo: "Qué es público",
     parrafos: [
       "Todo lo que pones en un anuncio activo lo puede ver cualquiera, incluido el número de WhatsApp. Si no quieres mostrar tu número personal, usa otro para vender.",
-      "Tu correo no aparece en tus anuncios. En las cuentas de concesionario también son públicos el nombre, la descripción y las imágenes del perfil, además de cuántos autos ha publicado y vendido.",
+      "Tu correo no aparece en tus anuncios. En las cuentas de concesionario también son públicos el nombre, la descripción y las imágenes del perfil, además de los datos del negocio y cuántos autos ha publicado y vendido. El RIF, el Instagram o web y los datos del responsable no se publican: solo los usamos para verificar el negocio.",
     ],
   },
   {

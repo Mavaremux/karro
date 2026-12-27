@@ -1,65 +1,51 @@
 "use server";
 
-import { obtenerMisEstadisticas } from "@/lib/perfil";
+import { obtenerMiConcesionario, obtenerMiPerfil } from "@/lib/perfil";
 import { createClient, getUsuario } from "@/lib/supabase/server";
-import { solicitudConcesionarioSchema } from "@/lib/validators";
+import { concesionarioSchema } from "@/lib/validators";
+import type { DatosConcesionario, MiConcesionario } from "@/types/vehiculo";
 
 export type EstadoConcesionario =
-  | { estado: "sin_sesion" | "puede_solicitar" | "en_revision" | "error" }
-  | { estado: "concesionario"; vendidos: number | null };
+  | { estado: "sin_sesion" | "particular" | "desactivada" | "error" }
+  /** negocio null: cuenta activada antes de que se pidieran estos datos. */
+  | { estado: "concesionario"; negocio: MiConcesionario | null };
 
 /** Lo pide el modal al abrirse: así ninguna página paga estas consultas por adelantado. */
 export async function consultarEstadoConcesionario(): Promise<EstadoConcesionario> {
-  const user = await getUsuario();
-  if (!user) return { estado: "sin_sesion" };
+  if (!(await getUsuario())) return { estado: "sin_sesion" };
 
-  const supabase = await createClient();
-  const [perfil, solicitud] = await Promise.all([
-    supabase.from("perfiles").select("tipo").eq("id", user.id).maybeSingle<{ tipo: string }>(),
-    supabase
-      .from("solicitudes_concesionario")
-      .select("id")
-      .eq("user_id", user.id)
-      .eq("estado", "pendiente")
-      .maybeSingle<{ id: string }>(),
-  ]);
-
-  if (perfil.data?.tipo === "concesionario") {
-    return { estado: "concesionario", vendidos: (await obtenerMisEstadisticas())?.vendidos_total ?? null };
-  }
-  const error = perfil.error ?? solicitud.error;
-  if (error) {
-    console.error("Estado de concesionario:", error.code, error.message);
-    return { estado: "error" };
-  }
-  return { estado: solicitud.data ? "en_revision" : "puede_solicitar" };
+  const [perfil, negocio] = await Promise.all([obtenerMiPerfil(), obtenerMiConcesionario()]);
+  if (perfil === undefined || negocio === undefined) return { estado: "error" };
+  if (perfil?.tipo === "concesionario") return { estado: "concesionario", negocio };
+  // Conserva sus datos, pero KARRO la devolvió a particular.
+  return { estado: negocio ? "desactivada" : "particular" };
 }
 
-/** Solo registra la solicitud: el tipo de cuenta se cambia a mano desde el dashboard. */
-export async function solicitarCuentaConcesionario(datos: unknown): Promise<string | null> {
-  const actual = await consultarEstadoConcesionario();
-  if (actual.estado === "sin_sesion") return "Tu sesión venció. Inicia sesión y vuelve a intentar.";
-  if (actual.estado === "concesionario") return "Tu cuenta ya es de concesionario.";
-  if (actual.estado === "en_revision") return "Ya tienes una solicitud en revisión.";
+/**
+ * Crea o actualiza el negocio propio. La base activa la cuenta en el alta y decide la verificación:
+ * tipo, verificacion y user_id no se envían, y tampoco hay permiso para hacerlo.
+ */
+export async function guardarConcesionario(datos: unknown): Promise<string | null> {
+  const user = await getUsuario();
+  if (!user) return "Tu sesión venció. Inicia sesión y vuelve a intentar.";
 
-  const solicitud = solicitudConcesionarioSchema.safeParse(datos);
-  if (!solicitud.success) return solicitud.error.issues[0].message;
-  const s = solicitud.data;
+  const negocio = concesionarioSchema.safeParse(datos);
+  if (!negocio.success) return negocio.error.issues[0].message;
+  const fila: DatosConcesionario = negocio.data;
 
-  // user_id y estado los pone la base; ni siquiera hay permiso para enviarlos.
   const supabase = await createClient();
-  const { error } = await supabase.from("solicitudes_concesionario").insert({
-    nombre_comercial: s.nombre_comercial,
-    ciudad: s.ciudad,
-    whatsapp: s.whatsapp,
-    rif: s.rif,
-    nota: s.nota,
-  });
+  const actualizado = await supabase
+    .from("negocios_concesionario")
+    .update(fila)
+    .eq("user_id", user.id)
+    .select("user_id");
+  const { error } =
+    actualizado.error || actualizado.data.length > 0
+      ? actualizado
+      : await supabase.from("negocios_concesionario").insert(fila);
 
-  if (error?.code === "23505") return "Ya tienes una solicitud en revisión.";
-  if (error) {
-    console.error("Solicitud de concesionario:", error.code, error.message);
-    return "No se pudo enviar la solicitud. Reintenta.";
-  }
-  return null;
+  if (!error) return null;
+  if (error.hint === "correo_sin_confirmar") return "Confirma tu correo antes de activar la cuenta.";
+  console.error("Guardar concesionario:", error.code, error.message);
+  return "No se pudo guardar. Reintenta.";
 }

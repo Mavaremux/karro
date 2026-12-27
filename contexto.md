@@ -10,8 +10,8 @@ KARRO es un marketplace automotriz para Venezuela: rápido, interactivo y direct
 - Cero formularios tediosos, navegación fluida, decisiones rápidas, animaciones intuitivas, todo seguro.
 - **Definición de terminado:** publicar un auto en menos de 60 segundos desde un celular.
 - Moneda de precios: USD. Idioma de la interfaz: español.
-- Roles desde el inicio: **particular** y **concesionario** (misma cuenta, campo `tipo` en el perfil; el concesionario muestra una insignia). `tipo` solo se cambia desde el dashboard de Supabase.
-- **0 cuotas, 0 financiamiento y 0 pagos dentro de la página.** La cuenta de concesionario es gratis y se solicita con un formulario.
+- Roles desde el inicio: **particular** y **concesionario** (misma cuenta, campo `tipo` en el perfil; el concesionario muestra una insignia). `tipo` cambia a concesionario al completar los datos del negocio (trigger de la 008) o desde el dashboard; nunca desde el cliente.
+- **0 cuotas, 0 financiamiento y 0 pagos dentro de la página.** La cuenta de concesionario es gratis y se activa al instante con un formulario.
 
 ## 2. Stack obligatorio (no cambiar sin preguntar)
 - **Next.js** (App Router, carpeta `src/app`), TypeScript.
@@ -64,7 +64,7 @@ Uso: `bg-ink`, `bg-card`, `border-line`, `bg-brand`, `text-fg`, `text-mute`, `te
 3. **Comparar:** hasta 3 vehículos lado a lado. Selección con un botón en cada tarjeta. IDs guardados en `localStorage` y reflejados en la URL (`/comparar?ids=a,b,c`).
 4. **Ficha del vehículo:** galería deslizable, especificaciones clave, insignia de concesionario si aplica, botón fijo "Contactar por WhatsApp" (`https://wa.me/<numero>?text=...` con el nombre del auto).
 5. **Mis autos:** lista propia con botón eliminar (confirmación simple), marcar como vendido y editar (incluye agregar, quitar y reordenar fotos).
-6. **Concesionarios:** solicitud desde el modal, insignia en tarjetas, ficha y perfil, y tasa de cierre histórica en la ficha y en el perfil. Reglas en la sección 6.
+6. **Concesionarios:** alta inmediata desde el modal, insignia en tarjetas, ficha y perfil, y tasa de cierre histórica en la ficha y en el perfil. Reglas en la sección 6.
 
 ## 5. Estructura de carpetas
 ```text
@@ -76,7 +76,7 @@ karro/
 ├─ next.config.ts
 ├─ supabase/
 │  ├─ schema.sql              # esquema + RLS (sección 6)
-│  └─ 001…007_*.sql           # migraciones, en orden y una sola vez
+│  └─ 001…008_*.sql           # migraciones, en orden y una sola vez
 └─ src/
    ├─ app/
    │  ├─ layout.tsx           # fuente, tema, barra inferior
@@ -171,14 +171,21 @@ create policy "vehiculos: borrar propio" on public.vehiculos for delete to authe
 |---|---|---|
 | Fotos por vehículo | 8 | 16 |
 | Publicaciones cada 24 h | 5 | 25 |
-| Insignia | ninguna | `Concesionario`; `Concesionario verificado` con más de 5 ventas (6 o más) |
+| Insignia | ninguna | `Concesionario`; `Concesionario verificado` cuando KARRO lo aprueba |
 
 - Los impone la base con triggers (`limites_cuenta()`). `src/lib/constants.ts` es su espejo para la interfaz: si cambia uno, cambiar el otro.
 - `vehiculos_metricas_log`: una fila por auto publicado, para siempre. Borrar un anuncio no libera cupo diario ni mejora la tasa de cierre. Sin acceso para `anon` ni `authenticated`.
 - Tasa de cierre = vendidos / publicados de toda la vida de la cuenta. Las ventas las declara el vendedor: la interfaz debe decirlo siempre.
 - Lectura: `perfiles_publicos` (totales, solo concesionarios) y `mis_estadisticas()` (los propios).
-- `solicitudes_concesionario`: máximo una pendiente por persona. Se aprueban a mano; el SQL está al final de la migración.
-- No volver a ejecutar 001 ni 005 después de 007.
+- No volver a ejecutar 001, 005 ni 007 después de 008.
+
+### Alta y verificación de concesionarios (`008_concesionarios_autoservicio.sql`)
+- `negocios_concesionario`: una fila por cuenta con los datos del negocio. Crearla activa la cuenta al instante; exige correo confirmado.
+- La insignia verde es manual y no depende de las ventas: Table Editor > `negocios_concesionario` > `verificacion` = `aprobada` o `rechazada` (con `motivo_rechazo` opcional, que el dueño ve).
+- El RIF solo se pide para verificar, y un RIF verifica una sola cuenta. Cambiar nombre comercial o RIF quita la insignia y vuelve a `pendiente`.
+- Públicos (vista `perfiles_publicos`): nombre, ciudad, modalidad, experiencia, dirección o zona y mapa. Privados: RIF, responsable, WhatsApp y enlace.
+- Desactivar: `perfiles.tipo` = `particular`. La persona no puede reactivarla.
+- `solicitudes_concesionario` (007) quedó en desuso y ya no recibe filas.
 
 ## 7. Variables de entorno (`.env.example`)
 ```text
@@ -211,7 +218,7 @@ Nunca usar la `service_role` key en el cliente ni subirla al repositorio.
 - [ ] **F4.** Ficha del vehículo con galería y botón de WhatsApp. *(Cierre: datos reales + 375px OK + commit)*
 - [ ] **F5.** Comparador de hasta 3 autos. *(Cierre: sync URL/localStorage + 375px OK + commit)*
 - [ ] **F6.** Mis autos: eliminar y marcar como vendido, insignia de concesionario. *(Cierre: ownership/RLS verificado + 375px OK + commit)*
-- [ ] **F6b.** Concesionarios: límites por cuenta, solicitud, insignias y tasa de cierre. *(Cierre: 007 ejecutada en Supabase + prueba con una cuenta real + commit)*
+- [ ] **F6b.** Concesionarios: límites por cuenta, alta, verificación, insignias y tasa de cierre. *(Cierre: 007 y 008 ejecutadas en Supabase + prueba con una cuenta real + commit)*
 - [ ] **F7.** Pulido: estados vacíos, errores, metadatos y Open Graph para compartir por WhatsApp, 10 a 15 autos reales de prueba, sin residuos de stacks previos.
 
 ## 10. Fuera del MVP (no implementar aunque parezca fácil)

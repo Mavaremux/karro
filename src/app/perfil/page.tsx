@@ -6,8 +6,7 @@ import { Car } from "lucide-react";
 import { BotonCerrarSesion } from "@/components/layout/BotonCerrarSesion";
 import { EstadoCuenta } from "@/components/perfil/EstadoCuenta";
 import { PerfilEditor } from "@/components/perfil/PerfilEditor";
-import { MIN_VENTAS_CONCESIONARIO_VERIFICADO } from "@/lib/constants";
-import { obtenerMiPerfil, obtenerMisEstadisticas } from "@/lib/perfil";
+import { obtenerMiConcesionario, obtenerMiPerfil, obtenerMisEstadisticas } from "@/lib/perfil";
 import { createClient, getUsuario } from "@/lib/supabase/server";
 import { formatearPrecio, urlImagen } from "@/lib/utils";
 import type { Vehiculo } from "@/types/vehiculo";
@@ -26,8 +25,9 @@ export default async function PerfilPage() {
   if (!user) redirect("/login?next=/perfil");
 
   const supabase = await createClient();
-  const [perfil, estadisticas, { data: autos, error }] = await Promise.all([
+  const [perfil, negocio, estadisticas, { data: autos, error }] = await Promise.all([
     obtenerMiPerfil(),
+    obtenerMiConcesionario(),
     obtenerMisEstadisticas(),
     supabase
       .from("vehiculos")
@@ -61,10 +61,7 @@ export default async function PerfilPage() {
 
       <EstadoCuenta
         tipo={tipo}
-        verificado={
-          tipo === "concesionario" &&
-          (estadisticas?.vendidos_total ?? 0) >= MIN_VENTAS_CONCESIONARIO_VERIFICADO
-        }
+        negocio={negocio}
         estadisticas={estadisticas}
       />
 

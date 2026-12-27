@@ -1,7 +1,13 @@
 import { cache } from "react";
 import { createClient } from "@/lib/supabase/server";
 import { TRANSFORMACION_AVATAR, urlImagen } from "@/lib/utils";
-import type { Estadisticas } from "@/types/vehiculo";
+import type { DatosConcesionario, Estadisticas } from "@/types/vehiculo";
+
+/** null en las cuentas activadas antes de pedir estos datos. */
+type NegocioPublico = Pick<
+  DatosConcesionario,
+  "ciudad" | "modalidad" | "experiencia" | "direccion" | "mapa_url" | "zona"
+>;
 
 type FilaPublica = {
   id: string;
@@ -9,13 +15,15 @@ type FilaPublica = {
   nombre_comercial: string | null;
   nombre_publico: string | null;
   avatar_url: string | null;
-} & Partial<Estadisticas & { es_concesionario_verificado: boolean | null }>;
+} & Partial<Estadisticas & { es_concesionario_verificado: boolean | null }> &
+  { [K in keyof NegocioPublico]?: NegocioPublico[K] | null };
 
 export type Concesionario = {
   nombre: string;
   avatar: string | null;
   verificado: boolean;
   estadisticas: Estadisticas;
+  negocio: NegocioPublico | null;
 };
 
 /** Los ids viajan en la URL de la consulta: en lotes no supera el largo permitido. */
@@ -32,7 +40,7 @@ export async function obtenerConcesionarios(userIds: string[]): Promise<Map<stri
 
   const supabase = await createClient();
   const respuestas = await Promise.all(
-    // "*" es seguro (la vista solo tiene columnas públicas) y no falla si falta correr 007.
+    // "*" es seguro (la vista solo tiene columnas públicas) y no falla si falta correr 008.
     lotes.map((lote) => supabase.from("perfiles_publicos").select("*").in("id", lote).returns<FilaPublica[]>())
   );
 
@@ -51,6 +59,17 @@ export async function obtenerConcesionarios(userIds: string[]): Promise<Map<stri
           vendidos_total: fila.vendidos_total ?? 0,
           tasa_cierre_pct: fila.tasa_cierre_pct ?? null,
         },
+        negocio:
+          fila.modalidad && fila.ciudad && fila.experiencia
+            ? {
+                ciudad: fila.ciudad,
+                modalidad: fila.modalidad,
+                experiencia: fila.experiencia,
+                direccion: fila.direccion ?? null,
+                mapa_url: fila.mapa_url ?? null,
+                zona: fila.zona ?? null,
+              }
+            : null,
       });
     }
   }

@@ -102,8 +102,6 @@ export const MAX_FOTOS_PARTICULAR = 8;
 export const MAX_FOTOS_CONCESIONARIO = 16;
 export const CUOTA_DIARIA_PARTICULAR = 5;
 export const CUOTA_DIARIA_CONCESIONARIO = 25;
-/** Más de 5 ventas, como en la vista perfiles_publicos. */
-export const MIN_VENTAS_CONCESIONARIO_VERIFICADO = 6;
 
 /** Sin tipo conocido se aplica el límite menor. */
 export function obtenerLimitesCuenta(tipo: string | null | undefined) {
@@ -112,6 +110,22 @@ export function obtenerLimitesCuenta(tipo: string | null | undefined) {
     : { maxFotos: MAX_FOTOS_PARTICULAR, cuotaDiaria: CUOTA_DIARIA_PARTICULAR };
 }
 
-/** Mismos límites que los CHECK de solicitudes_concesionario */
+/** Mismos valores y límites que los CHECK de negocios_concesionario (008). */
+export const MODALIDADES = [
+  { value: "local", label: "Local propio" },
+  { value: "consignacion", label: "Solo consignación" },
+  { value: "ambos", label: "Local y consignación" },
+] as const;
+
+export const EXPERIENCIA = [
+  { value: "menos_1", label: "Menos de 1 año" },
+  { value: "1_3", label: "1 a 3 años" },
+  { value: "4_10", label: "4 a 10 años" },
+  { value: "mas_10", label: "Más de 10 años" },
+] as const;
+
 export const MAX_NOMBRE_COMERCIAL = 100;
-export const MAX_NOTA_SOLICITUD = 400;
+export const MAX_DIRECCION = 160;
+export const MAX_ZONA = 100;
+export const MAX_RESPONSABLE = 80;
+export const MAX_CARGO = 60;

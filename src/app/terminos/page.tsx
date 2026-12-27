@@ -28,9 +28,16 @@ const SECCIONES = [
     ],
   },
   {
+    titulo: "Concesionarios",
+    parrafos: [
+      "La cuenta de concesionario es gratis y se activa al completar los datos del negocio, que deben ser ciertos. Podemos desactivarla si no lo son.",
+      "La insignia verde significa que KARRO revisó el nombre comercial y el RIF. No garantiza los vehículos ni las ventas que declara el vendedor.",
+    ],
+  },
+  {
     titulo: "Si compras",
     parrafos: [
-      "Los datos de cada ficha los declara quien publica. KARRO no los verifica. Revisa el vehículo, sus seriales y sus documentos en persona antes de entregar dinero.",
+      "Los datos de cada ficha los declara quien publica. KARRO no los verifica, tampoco los de concesionarios con insignia verde. Revisa el vehículo, sus seriales y sus documentos en persona antes de entregar dinero.",
     ],
   },
   {
