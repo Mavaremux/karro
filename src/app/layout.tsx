@@ -11,9 +11,21 @@ const inter = Inter({
   display: "swap",
 });
 
+const DESCRIPCION =
+  "Marketplace automotriz para Venezuela. Compra y vende autos rápido desde tu celular.";
+
+// La imagen al compartir sale de opengraph-image.png; la ficha de cada auto pone la suya.
 export const metadata: Metadata = {
   title: "KARRO",
-  description: "Marketplace automotriz para Venezuela. Compra y vende autos rápido desde tu celular.",
+  description: DESCRIPCION,
+  openGraph: {
+    title: "KARRO · Tu próximo carro, sin rodeos",
+    description: DESCRIPCION,
+    siteName: "KARRO",
+    locale: "es_VE",
+    type: "website",
+  },
+  twitter: { card: "summary_large_image" },
 };
 
 export const viewport: Viewport = {

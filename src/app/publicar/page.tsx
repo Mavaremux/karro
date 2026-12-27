@@ -1,5 +1,7 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { TextoEnfoqueEmpuje } from "@/components/ui/TextoEnfoqueEmpuje";
+import { TextoEscrituraLimpia } from "@/components/ui/TextoEscrituraLimpia";
 import { Wizard } from "@/components/publicar/Wizard";
 import type { Metadata } from "next";
 
@@ -30,9 +32,11 @@ export default async function PublicarPage() {
   return (
     <div className="flex flex-col">
       <div className="border-b border-line bg-card px-4 py-3">
-        <h1 className="text-lg font-bold text-fg">Publicar auto</h1>
+        <h1 className="text-lg font-bold text-fg">
+          <TextoEnfoqueEmpuje base="Publicar" extension="auto" delayExtensionMs={300} />
+        </h1>
         <p className="text-xs text-mute">
-          Completa los datos en 3 pasos rápidos
+          <TextoEscrituraLimpia texto="Completa los datos en 3 pasos rápidos" maxMs={800} />
         </p>
       </div>
       <Wizard initialWhatsapp={ultimo?.whatsapp ?? ""} />

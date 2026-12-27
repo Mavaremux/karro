@@ -30,7 +30,7 @@ export function ModalConcesionarios({
         {children}
       </button>
       <Modal abierto={abierto} onCerrar={cerrar} titulo="KARRO para concesionarios">
-        <h2 className="pr-10 text-xl font-bold">KARRO para concesionarios — Próximamente</h2>
+        <h2 className="karro-focus-in pr-10 text-xl font-bold">KARRO para concesionarios — Próximamente</h2>
         <p className="mt-2 text-sm text-mute">Esto es lo que estamos preparando:</p>
         <ul className="my-5 flex flex-col gap-3">
           {BENEFICIOS.map((b) => (

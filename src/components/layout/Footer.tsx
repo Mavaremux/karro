@@ -12,6 +12,8 @@ export async function Footer() {
     { href: "/publicar", label: "Publicar" },
     { href: "/mis-autos", label: "Mis autos" },
     user ? { href: "/perfil", label: "Mi perfil" } : { href: "/login", label: "Iniciar sesión" },
+    { href: "/terminos", label: "Términos" },
+    { href: "/privacidad", label: "Privacidad" },
   ];
 
   return (
