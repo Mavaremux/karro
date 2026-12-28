@@ -2,7 +2,9 @@ import type {
   AIRE_ACONDICIONADO,
   CANTIDAD_DUENOS,
   CONDICION_TAGS,
+  DISPONIBILIDAD,
   ESTADO_CAUCHOS,
+  FORMAS_PAGO,
   LLAVES_OPCIONES,
   PAPELES_OPCIONES,
 } from "@/lib/constants";
@@ -43,6 +45,37 @@ export type Vehiculo = EspecificacionesExtra & {
   estado: "activo" | "vendido";
   created_at: string;
 };
+
+/**
+ * Lo que la ficha entrega al navegador. Sin whatsapp ni user_id: el número solo viaja
+ * en VehicleSeller y solo cuando hay sesión.
+ */
+export interface VehicleDetail extends Omit<Vehiculo, "whatsapp" | "user_id" | "imagenes"> {
+  /** "Toyota Corolla 2015" */
+  nombre: string;
+}
+
+export interface VehicleSeller {
+  /** null si es un particular. */
+  concesionario: { nombre: string; verificado: boolean } | null;
+  /** null sin sesión o si el número guardado no es válido. */
+  whatsapp: string | null;
+}
+
+export interface VehiclePhoto {
+  grande: string;
+  miniatura: string;
+}
+
+/** Lo que el comprador indica antes de abrir WhatsApp. Todo es opcional. */
+export interface PurchaseIntentPayload {
+  pagos: Valor<typeof FORMAS_PAGO>[];
+  ciudad: string;
+  disponibilidad: Valor<typeof DISPONIBILIDAD> | null;
+}
+
+/** Acción que se retoma al volver del acceso (?accion=). */
+export type AccionPendiente = "contactar" | "guardar";
 
 /** Totales de por vida de un vendedor (007). tasa_cierre_pct: null si no ha publicado nada. */
 export type Estadisticas = {

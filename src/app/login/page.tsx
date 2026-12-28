@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { KeyRound, MessageCircle, Smartphone } from "lucide-react";
 import { TextoEscrituraLimpia } from "@/components/ui/TextoEscrituraLimpia";
 import { rutaInterna } from "@/lib/auth";
-import { getUsuario } from "@/lib/supabase/server";
+import { getUsuario, googleActivo } from "@/lib/supabase/server";
 import { LoginForm, type Modo } from "./LoginForm";
 import { NuevaClaveForm } from "./NuevaClaveForm";
 
@@ -24,25 +24,6 @@ const CONFIANZA = [
   { icon: Smartphone, texto: "Publicas desde el celular en 3 pasos." },
   { icon: KeyRound, texto: "Tu correo es privado: no aparece en tus anuncios." },
 ];
-
-/** Lee de Supabase si Google está activado, para no mostrar un botón que falla. */
-async function googleActivo(): Promise<boolean> {
-  try {
-    const res = await fetch(
-      `${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/settings`,
-      {
-        headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY! },
-        next: { revalidate: 300 },
-        signal: AbortSignal.timeout(3000),
-      }
-    );
-    if (!res.ok) return false;
-    const ajustes = await res.json();
-    return ajustes?.external?.google === true;
-  } catch {
-    return false;
-  }
-}
 
 export default async function LoginPage({
   searchParams,

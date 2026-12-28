@@ -28,6 +28,25 @@ export async function createClient() {
   );
 }
 
+/** Lee de Supabase si Google está activado, para no mostrar un botón que falla. */
+export async function googleActivo(): Promise<boolean> {
+  try {
+    const res = await fetch(
+      `${process.env.NEXT_PUBLIC_SUPABASE_URL}/auth/v1/settings`,
+      {
+        headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY! },
+        next: { revalidate: 300 },
+        signal: AbortSignal.timeout(3000),
+      }
+    );
+    if (!res.ok) return false;
+    const ajustes = await res.json();
+    return ajustes?.external?.google === true;
+  } catch {
+    return false;
+  }
+}
+
 /**
  * Usuario verificado contra Supabase Auth (nunca getSession() en el servidor).
  * cache() evita repetir la llamada entre layout y página en un mismo request.

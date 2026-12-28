@@ -35,6 +35,10 @@ export function cn(...classes: (string | undefined | null | false)[]): string {
   return classes.filter(Boolean).join(" ");
 }
 
+/** Anillo de foco para teclado. Es sombra: funciona aunque el control anule su outline. */
+export const FOCO =
+  "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-fg focus-visible:ring-offset-2 focus-visible:ring-offset-ink";
+
 /**
  * Inserta una transformación en una URL de Cloudinary de nuestra cuenta.
  * Devuelve null para cualquier otro origen: nunca se carga una imagen ajena.

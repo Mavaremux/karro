@@ -30,6 +30,11 @@ export function useFavoritos(): string {
   return useSyncExternalStore(suscribir, leer, () => "");
 }
 
+/** Idempotente: repetirla no quita el favorito. */
+export function agregarFavorito(id: string) {
+  if (!leer().split(",").includes(id)) alternarFavorito(id);
+}
+
 export function alternarFavorito(id: string) {
   const ids = leer().split(",").filter(Boolean);
   const nuevos = ids.includes(id) ? ids.filter((i) => i !== id) : [id, ...ids];

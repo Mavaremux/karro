@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { Check, Share2 } from "lucide-react";
+import { cn, FOCO } from "@/lib/utils";
 
-export function BotonCompartir({ titulo }: { titulo: string }) {
+export function BotonCompartir({ titulo, className }: { titulo: string; className?: string }) {
   const [aviso, setAviso] = useState<"copiado" | "fallo" | null>(null);
 
   useEffect(() => {
@@ -42,7 +43,11 @@ export function BotonCompartir({ titulo }: { titulo: string }) {
       <button
         type="button"
         onClick={compartir}
-        className="flex min-h-[44px] shrink-0 items-center gap-2 rounded-xl border border-line bg-card px-3.5 text-sm font-bold text-fg active:bg-card-2"
+        className={cn(
+          "flex min-h-[44px] shrink-0 items-center gap-2 rounded-xl border border-line bg-card px-3.5 text-sm font-bold text-fg transition-colors hover:bg-card-2 active:bg-card-2",
+          FOCO,
+          className
+        )}
       >
         {aviso === "copiado" ? (
           <Check size={18} className="text-good" aria-hidden="true" />

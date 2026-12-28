@@ -22,6 +22,8 @@ interface LoginFormProps {
   aviso: string | null;
   google: boolean;
   modoInicial: Modo;
+  /** Sustituye la ayuda de "entrar" cuando el acceso se pide desde otra pantalla. */
+  ayudaEntrar?: string;
 }
 
 const TEXTOS: Record<Modo, { titulo: string; ayuda: string; boton: string }> = {
@@ -56,7 +58,7 @@ function prepararRetorno(destino: string): string {
   return `${window.location.origin}${RUTA_CALLBACK}`;
 }
 
-export function LoginForm({ destino, aviso, google, modoInicial }: LoginFormProps) {
+export function LoginForm({ destino, aviso, google, modoInicial, ayudaEntrar }: LoginFormProps) {
   const [modo, setModo] = useState<Modo>(modoInicial);
   const [enviado, setEnviado] = useState<{ modo: ModoCorreo; correo: string } | null>(null);
   /** Correo con contraseña correcta pero sin verificar: habilita el reenvío. */
@@ -225,7 +227,7 @@ export function LoginForm({ destino, aviso, google, modoInicial }: LoginFormProp
     <div key="formulario" className="flex flex-col gap-5">
       <div key={`titulo-${modo}`}>
         <h1 className="karro-focus-in text-2xl font-bold text-fg [--dur:280ms]">{textos.titulo}</h1>
-        <p className="mt-1 text-sm text-mute">{textos.ayuda}</p>
+        <p className="mt-1 text-sm text-mute">{(modo === "entrar" && ayudaEntrar) || textos.ayuda}</p>
       </div>
 
       {(modo === "entrar" || modo === "crear") && (

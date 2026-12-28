@@ -97,6 +97,21 @@ export const CONDICION_TAGS = [
 
 export const MAX_COLOR = 30;
 
+/** Intención de compra: solo redacta el mensaje de WhatsApp. No se guarda ni se cobra nada. */
+export const FORMAS_PAGO = [
+  { value: "efectivo", label: "Contado efectivo" },
+  { value: "zelle", label: "Zelle" },
+  { value: "usdt", label: "USDT" },
+  { value: "transferencia", label: "Transferencia" },
+  { value: "parte_de_pago", label: "Parte de pago" },
+] as const;
+
+export const DISPONIBILIDAD = [
+  { value: "hoy", label: "Hoy" },
+  { value: "esta_semana", label: "Esta semana" },
+  { value: "fin_de_semana", label: "El fin de semana" },
+] as const;
+
 /** Mismos límites que limites_cuenta() en 007_concesionarios.sql, que es quien los impone. */
 export const MAX_FOTOS_PARTICULAR = 8;
 export const MAX_FOTOS_CONCESIONARIO = 16;

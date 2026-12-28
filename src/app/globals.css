@@ -192,6 +192,11 @@ body {
   .karro-glass-pill { background: rgb(170 72 0 / 0.88); }
 }
 
+/* La barra de compra de la ficha va fija sobre la BottomNav: el Footer le deja sitio. */
+@media (width < 64rem) {
+  body:has([data-barra-compra]) > footer { padding-bottom: calc(var(--nav-alto) + 6rem); }
+}
+
 /* Con un modal abierto, la página de atrás no se desplaza. */
 html:has(dialog[open]) { overflow: hidden; }
 
