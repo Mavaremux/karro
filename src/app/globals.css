@@ -207,6 +207,36 @@ html:has(dialog[open]) { overflow: hidden; }
   .modal[open] { animation: none; }
 }
 
+/*
+ * Preloader: entra en 350ms, pausa y sale entre 600 y 850ms. Termina en visibility: hidden para
+ * no interceptar toques aunque React tarde en desmontarlo.
+ */
+.karro-preloader {
+  --ease-preloader: cubic-bezier(0.22, 1, 0.36, 1);
+  animation: karro-preloader-sale 250ms var(--ease-preloader) 600ms forwards;
+}
+@keyframes karro-preloader-sale { to { transform: translate3d(0, -100%, 0); visibility: hidden; } }
+
+/* Dentro del SVG, 1px es una unidad del viewBox: 60 equivalen a unos 12px en pantalla. */
+.karro-preloader-letras { animation: karro-preloader-letras 290ms var(--ease-preloader) var(--delay, 0ms) both; }
+@keyframes karro-preloader-letras { from { opacity: 0; transform: translateY(60px); } }
+
+.karro-preloader-rueda {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: karro-preloader-rueda 350ms var(--ease-preloader) both;
+}
+@keyframes karro-preloader-rueda { from { opacity: 0; transform: rotate(-120deg) scale(0.85); } }
+
+html[data-preloader-visto] .karro-preloader { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .karro-preloader { display: none; }
+}
+
+/* Un modal se pinta sobre cualquier z-index: espera a que se retire la cortina y entonces entra. */
+html:has(.karro-preloader) .modal[open] { animation: none; opacity: 0; }
+html:has(.karro-preloader) .modal[open]::backdrop { opacity: 0; }
+
 /* Banner de perfil sin imagen. */
 .banner-vacio {
   background: radial-gradient(120% 160% at 15% 0%, rgb(255 106 0 / 0.35), transparent 60%), var(--color-card-2);

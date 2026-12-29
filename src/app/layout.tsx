@@ -4,6 +4,7 @@ import "./globals.css";
 import { Footer } from "@/components/layout/Footer";
 import { Header } from "@/components/layout/Header";
 import { BottomNav } from "@/components/layout/BottomNav";
+import { Preloader } from "@/components/ui/Preloader";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -44,6 +45,9 @@ export const viewport: Viewport = {
   themeColor: "#0A0A0B",
 };
 
+// Corre antes del primer pintado: al recargar en la misma pestaña, la cortina no llega a verse.
+const PRELOADER_UNA_VEZ = `try{var k="karro_preloader_seen";if(sessionStorage.getItem(k))document.documentElement.dataset.preloaderVisto="";else sessionStorage.setItem(k,"1")}catch(e){}`;
+
 export default function RootLayout({
   children,
 }: {
@@ -53,9 +57,13 @@ export default function RootLayout({
     <html
       lang="es"
       data-scroll-behavior="smooth"
+      // El script de abajo puede añadir data-preloader-visto antes de hidratar.
+      suppressHydrationWarning
       className={`${inter.variable} ${archivo.variable} h-full antialiased`}
     >
       <body className="min-h-full flex flex-col bg-ink text-fg font-sans">
+        <script dangerouslySetInnerHTML={{ __html: PRELOADER_UNA_VEZ }} />
+        <Preloader />
         <Header />
         <main className="flex-1">{children}</main>
         {/* El Footer reserva el espacio de la BottomNav fija. */}
