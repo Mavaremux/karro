@@ -66,3 +66,10 @@ export function enfocarPrimerError(form: HTMLFormElement) {
     form.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus()
   );
 }
+
+/** "diciembre de 2026", en hora de Venezuela. */
+export function mesAnio(fecha: string): string {
+  return new Intl.DateTimeFormat("es-VE", { month: "long", year: "numeric", timeZone: "America/Caracas" }).format(
+    new Date(fecha)
+  );
+}

@@ -2,17 +2,19 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Search, PlusCircle, Car } from "lucide-react";
+import { Search, PlusCircle, Car, ArrowLeftRight } from "lucide-react";
 
 export function BottomNav() {
   const pathname = usePathname();
 
   return (
     <nav className="fixed bottom-0 inset-x-0 z-50 h-(--nav-alto) border-t border-line bg-ink pb-[env(safe-area-inset-bottom)]">
-      {/* Tres columnas iguales; en desktop no se estiran a todo el ancho. */}
-      <div className="mx-auto grid h-full max-w-lg grid-cols-3">
+      {/* Cuatro columnas iguales; en desktop no se estiran a todo el ancho. */}
+      <div className="mx-auto grid h-full max-w-lg grid-cols-4">
         {/* Explorar */}
         <NavItem href="/" label="Explorar" icon={Search} active={pathname === "/"} />
+
+        <NavItem href="/comparar" label="Comparar" icon={ArrowLeftRight} active={pathname === "/comparar"} />
 
         {/* Publicar — botón central destacado */}
         <div className="flex items-center justify-center">

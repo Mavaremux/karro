@@ -61,7 +61,7 @@ Uso: `bg-ink`, `bg-card`, `border-line`, `bg-brand`, `text-fg`, `text-mute`, `te
    - Paso 2: fotos (hasta 8; 16 si la cuenta es de concesionario). Comprimir en el cliente antes de subir. Subir a Cloudinary en paralelo con barra de progreso. La primera foto es la portada.
    - Paso 3: WhatsApp de contacto (prellenado desde el perfil) y descripción opcional. Publicar.
 2. **Explorar:** grilla de tarjetas con filtros en tiempo real (precio, año, marca, ciudad). El estado de los filtros vive en la URL (`?marca=toyota&precio_max=15000`). Paginación con "cargar más".
-3. **Comparar:** hasta 3 vehículos lado a lado. Selección con un botón en cada tarjeta. IDs guardados en `localStorage` y reflejados en la URL (`/comparar?ids=a,b,c`).
+3. **Comparar:** hasta 3 vehículos lado a lado. Sección propia en beta: se elige desde favoritos o búsqueda. IDs guardados en `localStorage` y reflejados en la URL (`/comparar?ids=a,b,c`).
 4. **Ficha del vehículo:** galería deslizable, especificaciones clave, insignia de concesionario si aplica, botón fijo "Contactar por WhatsApp" o "COMPRAR" (`https://wa.me/<numero>?text=...` con el nombre del auto).
 5. **Mis autos:** lista propia con botón eliminar (confirmación simple), marcar como vendido y editar (incluye agregar, quitar y reordenar fotos).
 6. **Concesionarios:** solicitud desde el modal, insignia en tarjetas, ficha y perfil, y tasa de cierre histórica en la ficha y en el perfil. Reglas en la sección 6.
@@ -151,10 +151,26 @@ Nunca usar la `service_role` key en el cliente ni subirla al repositorio.
 - [x] **F2.** Publicar: wizard de 3 pasos, compresión y subida a Cloudinary, inserción en `vehiculos`. *(Cierre: alta real en BD + validaciones MIME/tamaño + commit)*
 - [x] **F3.** Explorar: grilla, filtros en URL, skeletons, "cargar más". *(Cierre: sin mocks + 375px OK + commit)*
 - [x] **F4.** Ficha del vehículo con galería y botón de WhatsApp. *(Cierre: datos reales + 375px OK + commit)*
-- [x] **F5.** Comparador de hasta 3 autos. *(Cierre: sync URL/localStorage + 375px OK + commit)*
+- [parcial] **F5.** Comparador de hasta 3 autos (beta). *(Cierre: sync URL/localStorage + 375px OK + commit)*
 - [x] **F6.** Mis autos: eliminar y marcar como vendido, insignia de concesionario. *(Cierre: ownership/RLS verificado + 375px OK + commit)*
 - [parcial] **F6b.** Concesionarios: límites por cuenta, solicitud, insignias y tasa de cierre. *(Cierre: 007 ejecutada en Supabase + prueba con una cuenta real + commit)*
 - [ ] **F7.** Pulido: estados vacíos, errores, metadatos y Open Graph para compartir por WhatsApp, 10 a 15 autos reales de prueba, sin residuos de stacks previos.
 
 ## 10. Fuera del MVP (no implementar aunque parezca fácil)
 Anuncios pagos, suscripciones de concesionarios, servicios financieros, chat interno, notificaciones, panel de admin
+## 11. Diferenciadores (aprobado el 30 dic 2026)
+
+**Propuesta:** "Vende tu carro como un consignador, sin pagarle a uno."
+
+| Bloque | Qué cambia en el sitio | De dónde se toma |
+|---|---|---|
+| Privacidad del WhatsApp | El número deja de ser legible sin sesión por la API (migración 009) | Revisión de `001_endurecer.sql` |
+| Kit de venta | Desde Mis autos y la ficha propia: historia, post, texto, compartir y calculadora de ahorro | Lo que hace un consignador en Instagram |
+| Perfil de vendedor | Tarjeta en la ficha para todos, sus otros anuncios, aviso de compra segura, etiquetas "Nuevo" y "Único dueño" (migración 010) | Ficha de FullCarro |
+| Comparador (beta) | Sección `/comparar`: hasta 3 carros desde favoritos o búsqueda, datos del vendedor y enlace compartible; barra inferior de 4 ítems | §4 de este archivo |
+
+**Reemplaza a §4.3:** no hay botón "Comparar" en cada tarjeta; la selección se hace dentro de la sección.
+
+**Fuera:** chat interno, estado conectado, publicidad, botón Llamar.
+
+**Pendiente antes de dar F5 por cerrada:** ejecutar 009 y 010 en Supabase y probar en un teléfono real.

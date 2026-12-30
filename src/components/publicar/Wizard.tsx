@@ -87,7 +87,7 @@ export function Wizard({ initialWhatsapp = "", tipoCuenta, maxFotos }: WizardPro
           </div>
           <h2 className="text-xl font-bold text-fg">¡Auto publicado con éxito!</h2>
           <p className="text-sm text-mute">
-            Tu publicación ya está activa en KARRO. Los compradores podrán contactarte directamente por WhatsApp.
+            Tu publicación ya está activa en KARRO. Los compradores podrán contactarte directamente por WhatsApp. En Mis autos tienes el kit de venta para publicarlo en tus redes.
           </p>
           <div className="mt-4 flex w-full flex-col gap-3">
             <Link

@@ -80,3 +80,27 @@ export const obtenerConcesionario = cache(
   async (userId: string): Promise<Concesionario | null> =>
     (await obtenerConcesionarios([userId])).get(userId) ?? null
 );
+
+/** Fila de la vista vendedores_publicos (010): cualquiera con anuncios activos. */
+export type Vendedor = {
+  id: string;
+  tipo: string;
+  nombre: string | null;
+  avatar_url: string | null;
+  miembro_desde: string;
+  activos: number;
+};
+
+/** Sin la vista (010 sin ejecutar) la ficha y el comparador funcionan sin estos datos. */
+export async function obtenerVendedores(userIds: string[]): Promise<Map<string, Vendedor>> {
+  const ids = [...new Set(userIds)];
+  if (ids.length === 0) return new Map();
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("vendedores_publicos").select("*").in("id", ids).returns<Vendedor[]>();
+  if (error) console.error("Vendedores públicos:", error.code, error.message);
+  return new Map((data ?? []).map((v) => [v.id, v]));
+}
+
+export const obtenerVendedor = cache(
+  async (userId: string): Promise<Vendedor | null> => (await obtenerVendedores([userId])).get(userId) ?? null
+);

@@ -4,18 +4,17 @@ import { notFound } from "next/navigation";
 import { cache } from "react";
 import { z } from "zod";
 import { BotonReportar } from "@/components/autos/BotonReportar";
-import { DatosNegocio } from "@/components/autos/DatosNegocio";
-import { EstadisticasVendedor } from "@/components/autos/EstadisticasVendedor";
-import { InsigniaConcesionario } from "@/components/autos/InsigniaConcesionario";
+import { KitVenta } from "@/components/autos/KitVenta";
+import { TarjetaVendedor } from "@/components/autos/TarjetaVendedor";
 import { VehicleBuyBox } from "@/components/autos/VehicleBuyBox";
 import { VehicleGallery } from "@/components/autos/VehicleGallery";
 import { VehicleSpecs } from "@/components/autos/VehicleSpecs";
-import { Avatar } from "@/components/perfil/Avatar";
 import { ANCLA_AUTOS, SIN_FILTROS, urlExplorar } from "@/lib/filtros";
+import { etiquetas } from "@/lib/kit";
 import { createClient, getUsuario, googleActivo } from "@/lib/supabase/server";
 import { cn, FOCO, formatearKm, formatearPrecio, urlImagen } from "@/lib/utils";
 import { whatsappSchema } from "@/lib/validators";
-import { obtenerConcesionario } from "@/lib/vendedores";
+import { obtenerConcesionario, obtenerVendedor } from "@/lib/vendedores";
 import type { AccionPendiente, VehicleDetail, VehiclePhoto, Vehiculo } from "@/types/vehiculo";
 
 type Props = {
@@ -24,17 +23,17 @@ type Props = {
 };
 
 /** Solo devuelve autos activos, o propios del usuario con sesión. */
-const obtenerAuto = cache(async (id: string): Promise<Vehiculo | null> => {
+const obtenerAuto = cache(async (id: string): Promise<Omit<Vehiculo, "whatsapp"> | null> => {
   if (!z.uuid().safeParse(id).success) return null;
 
   const supabase = await createClient();
   const { data, error } = await supabase
     .from("vehiculos")
     .select(
-      "id, user_id, marca, modelo, anio, precio_usd, km, transmision, combustible, ciudad, descripcion, whatsapp, imagenes, estado, created_at, estado_cauchos, aire_acondicionado, cantidad_duenos, papeles, llaves, color, placa_ultimo_digito, condicion_tags"
+      "id, user_id, marca, modelo, anio, precio_usd, km, transmision, combustible, ciudad, descripcion, imagenes, estado, created_at, estado_cauchos, aire_acondicionado, cantidad_duenos, papeles, llaves, color, placa_ultimo_digito, condicion_tags"
     )
     .eq("id", id)
-    .maybeSingle<Vehiculo>();
+    .maybeSingle<Omit<Vehiculo, "whatsapp">>();
 
   if (error) throw new Error(`Ficha: ${error.code} ${error.message}`);
   if (!data) return null;
@@ -77,6 +76,20 @@ export async function generateMetadata({ params }: Pick<Props, "params">): Promi
   };
 }
 
+/** Aparte: sin sesión la base no deja leer esta columna (009). */
+async function obtenerWhatsApp(id: string): Promise<string | null> {
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("vehiculos")
+    .select("whatsapp")
+    .eq("id", id)
+    .maybeSingle<Pick<Vehiculo, "whatsapp">>();
+  if (error) console.error("Ficha whatsapp:", error.code, error.message);
+  // Un número mal guardado no debe producir un wa.me roto.
+  const numero = whatsappSchema.safeParse(data?.whatsapp);
+  return numero.success ? numero.data : null;
+}
+
 function leerAccion(valor: string | string[] | undefined): AccionPendiente | null {
   return valor === "contactar" || valor === "guardar" ? valor : null;
 }
@@ -85,17 +98,18 @@ export default async function FichaPage({ params, searchParams }: Props) {
   const auto = await obtenerAuto((await params).id);
   if (!auto) notFound();
 
-  const [concesionario, usuario, { accion }] = await Promise.all([
+  const [concesionario, vendedor, usuario, { accion }] = await Promise.all([
     obtenerConcesionario(auto.user_id),
+    obtenerVendedor(auto.user_id),
     getUsuario(),
     searchParams,
   ]);
   // Lo que queda fuera de "resto" no se serializa hacia el navegador.
-  const { whatsapp, user_id, imagenes, ...resto } = auto;
+  const { user_id, imagenes, ...resto } = auto;
   const vehiculo: VehicleDetail = { ...resto, nombre: `${auto.marca} ${auto.modelo} ${auto.anio}` };
   const esDueno = usuario?.id === user_id;
-  // Un número mal guardado no debe producir un wa.me roto.
-  const numero = whatsappSchema.safeParse(whatsapp);
+  const numero = usuario ? await obtenerWhatsApp(auto.id) : null;
+  const activo = auto.estado === "activo";
 
   const fotos = imagenes.flatMap((url): VehiclePhoto[] => {
     const grande = urlImagen(url, "f_auto,q_auto,c_limit,w_1600");
@@ -146,10 +160,11 @@ export default async function FichaPage({ params, searchParams }: Props) {
                 nombre: concesionario.nombre,
                 verificado: concesionario.verificado,
               },
-              whatsapp: usuario && numero.success ? numero.data : null,
+              whatsapp: numero,
             }}
             autenticado={usuario !== null}
             esDueno={esDueno}
+            etiquetas={activo ? etiquetas(auto) : []}
             google={usuario ? false : await googleActivo()}
             accionPendiente={leerAccion(accion)}
           />
@@ -158,38 +173,9 @@ export default async function FichaPage({ params, searchParams }: Props) {
         <div className="flex min-w-0 flex-col lg:col-span-8">
           <VehicleSpecs vehiculo={vehiculo} />
 
-          {concesionario && (
-            <section
-              id="vendedor"
-              aria-labelledby="vendedor-titulo"
-              className="scroll-mt-28 border-t border-line py-8"
-            >
-              <h2 id="vendedor-titulo" className="mb-4 text-xl font-bold text-fg">
-                Vendedor
-              </h2>
-              <div className="flex items-center gap-3">
-                <Avatar
-                  foto={concesionario.avatar}
-                  inicial={concesionario.nombre.charAt(0)}
-                  className="h-12 w-12 text-lg"
-                />
-                <div className="flex min-w-0 flex-col items-start gap-1">
-                  <span className="max-w-full font-bold break-words text-fg">{concesionario.nombre}</span>
-                  <InsigniaConcesionario tipo="concesionario" verificado={concesionario.verificado} />
-                </div>
-              </div>
-              <DatosNegocio negocio={concesionario.negocio} verificado={concesionario.verificado} />
-              <div className="mt-4 border-t border-line pt-3">
-                <EstadisticasVendedor {...concesionario.estadisticas} />
-              </div>
-              <Link
-                href={`${urlExplorar({ ...SIN_FILTROS, vendedor: user_id })}#${ANCLA_AUTOS}`}
-                className={cn("mt-2 inline-flex min-h-[44px] items-center rounded-lg text-sm font-bold text-brand", FOCO)}
-              >
-                Ver más autos de este vendedor
-              </Link>
-            </section>
-          )}
+          {activo && esDueno && <KitVenta auto={vehiculo} />}
+
+          <TarjetaVendedor userId={user_id} vendedor={vendedor} concesionario={concesionario} />
 
           {auto.estado === "activo" && !esDueno && <BotonReportar id={auto.id} />}
         </div>
