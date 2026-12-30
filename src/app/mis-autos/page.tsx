@@ -70,6 +70,14 @@ export default async function MisAutosPage() {
                     </span>
                   </div>
                 </Link>
+                {!vendido && (
+                  <Link
+                    href={`/autos/${auto.id}#kit-venta`}
+                    className="flex min-h-[44px] items-center justify-center rounded-xl border border-brand/40 text-sm font-bold text-brand active:bg-card-2"
+                  >
+                    Kit de venta
+                  </Link>
+                )}
                 <AccionesVehiculo id={auto.id} vendido={vendido} />
               </li>
             );

@@ -19,7 +19,8 @@ const SECCIONES = [
   {
     titulo: "Qué es público",
     parrafos: [
-      "Todo lo que pones en un anuncio activo lo puede ver cualquiera, incluido el número de WhatsApp. Si no quieres mostrar tu número personal, usa otro para vender.",
+      "Todo lo que pones en un anuncio activo lo puede ver cualquiera. El número de WhatsApp solo lo ven las personas que inician sesión. Si no quieres mostrar tu número personal, usa otro para vender.",
+      "Mientras tengas un anuncio activo también son públicos tu nombre público, tu foto de perfil, el mes en que creaste la cuenta y cuántos autos tienes activos.",
       "Tu correo no aparece en tus anuncios. En las cuentas de concesionario también son públicos el nombre, la descripción y las imágenes del perfil, además de los datos del negocio y cuántos autos ha publicado y vendido. El RIF, el Instagram o web y los datos del responsable no se publican: solo los usamos para verificar el negocio.",
     ],
   },
@@ -51,5 +52,5 @@ const SECCIONES = [
 ];
 
 export default function PrivacidadPage() {
-  return <PaginaTexto titulo="Privacidad" actualizado="27 de diciembre de 2026" secciones={SECCIONES} />;
+  return <PaginaTexto titulo="Privacidad" actualizado="30 de diciembre de 2026" secciones={SECCIONES} />;
 }

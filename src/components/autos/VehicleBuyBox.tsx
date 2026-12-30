@@ -17,6 +17,7 @@ interface VehicleBuyBoxProps {
   vendedor: VehicleSeller;
   autenticado: boolean;
   esDueno: boolean;
+  etiquetas: string[];
   /** Google está activo en Supabase. */
   google: boolean;
   /** Lo que la persona iba a hacer antes de iniciar sesión. */
@@ -28,6 +29,7 @@ export function VehicleBuyBox({
   vendedor,
   autenticado,
   esDueno,
+  etiquetas,
   google,
   accionPendiente,
 }: VehicleBuyBoxProps) {
@@ -83,6 +85,15 @@ export function VehicleBuyBox({
           <p className="mt-1 text-sm text-mute">
             {[vehiculo.km !== null && formatearKm(vehiculo.km), vehiculo.ciudad].filter(Boolean).join(" · ")}
           </p>
+          {etiquetas.length > 0 && (
+            <ul className="mt-2 flex flex-wrap gap-2">
+              {etiquetas.map((e) => (
+                <li key={e} className="rounded-lg border border-brand/25 bg-brand/10 px-2 py-1 text-xs font-bold text-fg">
+                  {e}
+                </li>
+              ))}
+            </ul>
+          )}
         </div>
 
         <p className="text-3xl font-bold tracking-tight text-fg tabular-nums">{precio}</p>

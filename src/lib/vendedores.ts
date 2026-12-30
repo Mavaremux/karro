@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { TRANSFORMACION_AVATAR, urlImagen } from "@/lib/utils";
 import type { DatosConcesionario, Estadisticas } from "@/types/vehiculo";
@@ -79,4 +80,41 @@ export async function obtenerConcesionarios(userIds: string[]): Promise<Map<stri
 export const obtenerConcesionario = cache(
   async (userId: string): Promise<Concesionario | null> =>
     (await obtenerConcesionarios([userId])).get(userId) ?? null
+);
+
+/** Fila de la vista vendedores_publicos (010): cualquiera con anuncios activos. */
+export type Vendedor = {
+  id: string;
+  tipo: string;
+  nombre: string | null;
+  avatar_url: string | null;
+  miembro_desde: string;
+  activos: number;
+};
+
+/** Sin la vista (010 sin ejecutar) la ficha y el comparador funcionan sin estos datos. */
+export async function obtenerVendedores(userIds: string[]): Promise<Map<string, Vendedor>> {
+  const ids = [...new Set(userIds)];
+  if (ids.length === 0) return new Map();
+  const supabase = await createClient();
+  const { data, error } = await supabase.from("vendedores_publicos").select("*").in("id", ids).returns<Vendedor[]>();
+  if (error) console.error("Vendedores públicos:", error.code, error.message);
+  return new Map((data ?? []).map((v) => [v.id, v]));
+}
+
+/** Para /vendedores/[id]. Lanza si la base falla: un error no debe verse como "no existe". */
+export const buscarVendedor = cache(async (id: string): Promise<Vendedor | null> => {
+  if (!z.uuid().safeParse(id).success) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("vendedores_publicos")
+    .select("id, tipo, nombre, avatar_url, miembro_desde, activos")
+    .eq("id", id)
+    .maybeSingle<Vendedor>();
+  if (error) throw new Error(`Vendedor: ${error.code} ${error.message}`);
+  return data;
+});
+
+export const obtenerVendedor = cache(
+  async (userId: string): Promise<Vendedor | null> => (await obtenerVendedores([userId])).get(userId) ?? null
 );
