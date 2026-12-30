@@ -1,10 +1,11 @@
 "use client";
 
 import { useCallback, useState } from "react";
-import Link from "next/link";
-import { Check, CheckCircle2 } from "lucide-react";
+import { Check } from "lucide-react";
 import { publicarVehiculo } from "@/app/publicar/actions";
 import type { EspecificacionesExtra, Perfil } from "@/types/vehiculo";
+import type { Anuncio } from "@/lib/kit";
+import { AnuncioPublicado } from "./AnuncioPublicado";
 import { Paso1Datos, type DatosVehiculoPaso1 } from "./Paso1Datos";
 import { Paso2Fotos } from "./Paso2Fotos";
 import { Paso3Contacto } from "./Paso3Contacto";
@@ -29,7 +30,7 @@ const SIN_EXTRAS: EspecificacionesExtra = {
 export function Wizard({ initialWhatsapp = "", tipoCuenta, maxFotos }: WizardProps) {
   const [paso, setPaso] = useState<1 | 2 | 3>(1);
   const [cargando, setCargando] = useState(false);
-  const [publicadoExito, setPublicadoExito] = useState(false);
+  const [publicado, setPublicado] = useState<(Anuncio & { id: string }) | null>(null);
   const [errorGlobal, setErrorGlobal] = useState<string | null>(null);
 
   // Estado único y centralizado según regla de la sección 4 de contexto.md
@@ -60,16 +61,18 @@ export function Wizard({ initialWhatsapp = "", tipoCuenta, maxFotos }: WizardPro
 
     try {
       // La acción valida con Zod y pone el dueño: aquí nunca se envía user_id.
-      const fallo = await publicarVehiculo({
+      const resultado = await publicarVehiculo({
         ...formulario.datos,
         ...formulario.extras,
         descripcion: formulario.descripcion || undefined,
         whatsapp: formulario.whatsapp,
         imagenes: formulario.imagenes,
       });
-      if (fallo) return setErrorGlobal(fallo);
+      if (!resultado.ok) return setErrorGlobal(resultado.error);
 
-      setPublicadoExito(true);
+      // La acción acaba de validar estos mismos datos: los obligatorios están.
+      const { marca = "", modelo = "", anio = 0, precio_usd = 0, km = null, ciudad = "" } = formulario.datos;
+      setPublicado({ id: resultado.id, marca, modelo: modelo.trim(), anio, precio_usd, km, ciudad });
     } catch {
       setErrorGlobal("Sin conexión. Tus datos siguen aquí: reintenta.");
     } finally {
@@ -77,36 +80,7 @@ export function Wizard({ initialWhatsapp = "", tipoCuenta, maxFotos }: WizardPro
     }
   }
 
-  // Pantalla de éxito tras publicar
-  if (publicadoExito) {
-    return (
-      <div className="mx-auto w-full max-w-lg px-4 py-16 text-center">
-        <div className="flex flex-col items-center justify-center gap-4 rounded-2xl border border-line bg-card p-8">
-          <div className="flex h-16 w-16 items-center justify-center rounded-full bg-good/10 text-good">
-            <CheckCircle2 size={36} strokeWidth={2.5} />
-          </div>
-          <h2 className="text-xl font-bold text-fg">¡Auto publicado con éxito!</h2>
-          <p className="text-sm text-mute">
-            Tu publicación ya está activa en KARRO. Los compradores podrán contactarte directamente por WhatsApp. En Mis autos tienes el kit de venta para publicarlo en tus redes.
-          </p>
-          <div className="mt-4 flex w-full flex-col gap-3">
-            <Link
-              href="/mis-autos"
-              className="flex min-h-[48px] items-center justify-center rounded-xl bg-brand font-bold text-black active:bg-brand-hover"
-            >
-              Ver en Mis autos
-            </Link>
-            <Link
-              href="/"
-              className="flex min-h-[48px] items-center justify-center rounded-xl border border-line font-bold text-fg active:bg-card-2"
-            >
-              Ir al inicio
-            </Link>
-          </div>
-        </div>
-      </div>
-    );
-  }
+  if (publicado) return <AnuncioPublicado auto={publicado} foto={formulario.imagenes[0]} />;
 
   return (
     <div className="mx-auto w-full max-w-lg px-4 py-6">

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
 import { cache } from "react";
 import { z } from "zod";
@@ -10,7 +11,7 @@ import { VehicleBuyBox } from "@/components/autos/VehicleBuyBox";
 import { VehicleGallery } from "@/components/autos/VehicleGallery";
 import { VehicleSpecs } from "@/components/autos/VehicleSpecs";
 import { ANCLA_AUTOS, SIN_FILTROS, urlExplorar } from "@/lib/filtros";
-import { etiquetas } from "@/lib/kit";
+import { etiquetas, tarjetaEnlace } from "@/lib/kit";
 import { createClient, getUsuario, googleActivo } from "@/lib/supabase/server";
 import { cn, FOCO, formatearKm, formatearPrecio, urlImagen } from "@/lib/utils";
 import { whatsappSchema } from "@/lib/validators";
@@ -41,6 +42,14 @@ const obtenerAuto = cache(async (id: string): Promise<Omit<Vehiculo, "whatsapp">
   return data;
 });
 
+/** Dominio de producción, también en las vistas previas de Vercel. Fuera de Vercel, el de la petición. */
+async function origen(): Promise<string> {
+  const produccion = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+  if (produccion) return `https://${produccion}`;
+  const h = await headers();
+  return `${h.get("x-forwarded-proto") ?? "http"}://${h.get("host")}`;
+}
+
 export async function generateMetadata({ params }: Pick<Props, "params">): Promise<Metadata> {
   const auto = await obtenerAuto((await params).id);
   if (!auto) return { title: "Auto no disponible | KARRO" };
@@ -54,24 +63,36 @@ export async function generateMetadata({ params }: Pick<Props, "params">): Promi
   ]
     .filter(Boolean)
     .join(" · ");
-  const imagen = urlImagen(auto.imagenes[0], "f_jpg,q_auto,c_fill,w_1200,h_630");
+  const base = await origen();
+  const url = `${base}/autos/${auto.id}`;
+  // WhatsApp necesita una imagen liviana y con URL absoluta. Sin foto nuestra, la general de KARRO.
+  const tarjeta = tarjetaEnlace(auto, auto.imagenes[0]);
+  const imagen = {
+    url: tarjeta ?? `${base}/opengraph-image.png`,
+    width: 1200,
+    height: 630,
+    type: tarjeta ? "image/jpeg" : "image/png",
+    alt: titulo,
+  };
 
   return {
     title: `${titulo} | KARRO`,
     description: descripcion,
+    alternates: { canonical: url },
     openGraph: {
       title: titulo,
       description: descripcion,
+      url,
       siteName: "KARRO",
       locale: "es_VE",
       type: "website",
-      images: imagen ? [{ url: imagen, width: 1200, height: 630 }] : [],
+      images: [imagen],
     },
     twitter: {
       card: "summary_large_image",
       title: titulo,
       description: descripcion,
-      images: imagen ? [imagen] : [],
+      images: [imagen],
     },
   };
 }
