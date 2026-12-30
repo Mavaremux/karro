@@ -63,6 +63,7 @@ Uso: `bg-ink`, `bg-card`, `border-line`, `bg-brand`, `text-fg`, `text-mute`, `te
 2. **Explorar:** grilla de tarjetas con filtros en tiempo real (precio, año, marca, ciudad). El estado de los filtros vive en la URL (`?marca=toyota&precio_max=15000`). Paginación con "cargar más".
 3. **Comparar:** hasta 3 vehículos lado a lado. Sección propia en beta: se elige desde favoritos o búsqueda. IDs guardados en `localStorage` y reflejados en la URL (`/comparar?ids=a,b,c`).
 4. **Ficha del vehículo:** galería deslizable, especificaciones clave, insignia de concesionario si aplica, botón fijo "Contactar por WhatsApp" o "COMPRAR" (`https://wa.me/<numero>?text=...` con el nombre del auto).
+   - "Contactar y Comprar" abre una vista a pantalla completa: datos del comprador (solo el nombre es obligatorio) y confirmación con vista previa del mensaje. WhatsApp se abre con un toque de la persona. KARRO no guarda esos datos ni puede saber si el mensaje se envió: la interfaz nunca lo afirma.
 5. **Mis autos:** lista propia con botón eliminar (confirmación simple), marcar como vendido y editar (incluye agregar, quitar y reordenar fotos).
 6. **Concesionarios:** solicitud desde el modal, insignia en tarjetas, ficha y perfil, y tasa de cierre histórica en la ficha y en el perfil. Reglas en la sección 6.
 

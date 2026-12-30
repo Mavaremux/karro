@@ -33,7 +33,7 @@ const SECCIONES = [
   {
     titulo: "Quién procesa los datos",
     parrafos: [
-      "Usamos Supabase para las cuentas y los anuncios, Cloudinary para las fotos y Vercel para alojar el sitio. Al tocar el botón de WhatsApp sales de KARRO y aplican las reglas de WhatsApp.",
+      "Usamos Supabase para las cuentas y los anuncios, Cloudinary para las fotos y Vercel para alojar el sitio. Tu nombre, forma de pago, ciudad y disponibilidad al contactar a un vendedor solo redactan el mensaje en tu navegador: no los guardamos. Al tocar el botón de WhatsApp sales de KARRO y aplican las reglas de WhatsApp.",
     ],
   },
   {

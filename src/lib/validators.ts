@@ -7,10 +7,13 @@ import {
   ESTADO_CAUCHOS,
   LLAVES_OPCIONES,
   CIUDADES,
+  DISPONIBILIDAD,
   EXPERIENCIA,
+  FORMAS_PAGO,
   MAX_BIO,
   MAX_CARGO,
   MAX_COLOR,
+  MAX_COMPRADOR,
   MAX_DETALLE_REPORTE,
   MAX_DIRECCION,
   MAX_FOTOS_CONCESIONARIO,
@@ -208,6 +211,20 @@ export const reporteSchema = z.object({
     .trim()
     .max(MAX_DETALLE_REPORTE, `El detalle admite hasta ${MAX_DETALLE_REPORTE} caracteres`)
     .optional(),
+});
+
+/** Lo que el comprador indica antes de abrir WhatsApp. No se guarda: solo redacta el mensaje. */
+export const compraSchema = z.object({
+  nombre: z
+    .string({ error: "Escribe tu nombre" })
+    // Un salto de línea pegado partiría el mensaje.
+    .transform((v) => v.replace(/\s+/g, " ").trim())
+    .pipe(
+      z.string().min(2, "Escribe tu nombre").max(MAX_COMPRADOR, `El nombre admite hasta ${MAX_COMPRADOR} caracteres`)
+    ),
+  pagos: z.array(z.enum(FORMAS_PAGO.map((o) => o.value))).max(FORMAS_PAGO.length),
+  ciudad: z.enum(["", ...CIUDADES]),
+  disponibilidad: z.enum(DISPONIBILIDAD.map((o) => o.value)).nullable(),
 });
 
 /** "j123456789" o "J-12345678-9" -> "J-12345678-9" */

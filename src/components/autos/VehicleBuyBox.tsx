@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Heart, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { agregarFavorito, alternarFavorito, useFavoritos } from "@/lib/favoritos";
@@ -10,10 +10,12 @@ import type { AccionPendiente, VehicleDetail, VehicleSeller } from "@/types/vehi
 import { BotonCompartir } from "./BotonCompartir";
 import { InsigniaConcesionario } from "./InsigniaConcesionario";
 import { VehicleAuthModal } from "./VehicleAuthModal";
-import { VehicleContactModal } from "./VehicleContactModal";
+import { VehicleContactView } from "./VehicleContactView";
 
 interface VehicleBuyBoxProps {
   vehiculo: VehicleDetail;
+  /** Miniatura de la portada. */
+  foto: string | null;
   vendedor: VehicleSeller;
   autenticado: boolean;
   esDueno: boolean;
@@ -26,6 +28,7 @@ interface VehicleBuyBoxProps {
 
 export function VehicleBuyBox({
   vehiculo,
+  foto,
   vendedor,
   autenticado,
   esDueno,
@@ -44,6 +47,9 @@ export function VehicleBuyBox({
     // Sin el parámetro, recargar no repite la acción.
     if (accionPendiente) window.history.replaceState(null, "", window.location.pathname);
   }, [accionPendiente, retomar, vehiculo.id]);
+
+  // Estable: la vista lo usa en su efecto.
+  const cerrarContacto = useCallback(() => setContacto(false), []);
 
   function contactar() {
     if (autenticado) setContacto(true);
@@ -169,10 +175,11 @@ export function VehicleBuyBox({
         vehiculo={vehiculo}
         google={google}
       />
-      <VehicleContactModal
+      <VehicleContactView
         abierto={contacto}
-        onCerrar={() => setContacto(false)}
+        onCerrar={cerrarContacto}
         vehiculo={vehiculo}
+        foto={foto}
         whatsapp={vendedor.whatsapp}
       />
     </>

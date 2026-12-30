@@ -112,6 +112,8 @@ export const DISPONIBILIDAD = [
   { value: "fin_de_semana", label: "El fin de semana" },
 ] as const;
 
+export const MAX_COMPRADOR = 60;
+
 /** Mismos límites que limites_cuenta() en 007_concesionarios.sql, que es quien los impone. */
 export const MAX_FOTOS_PARTICULAR = 8;
 export const MAX_FOTOS_CONCESIONARIO = 16;

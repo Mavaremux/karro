@@ -1,13 +1,13 @@
+import type { z } from "zod";
 import type {
   AIRE_ACONDICIONADO,
   CANTIDAD_DUENOS,
   CONDICION_TAGS,
-  DISPONIBILIDAD,
   ESTADO_CAUCHOS,
-  FORMAS_PAGO,
   LLAVES_OPCIONES,
   PAPELES_OPCIONES,
 } from "@/lib/constants";
+import type { compraSchema } from "@/lib/validators";
 
 type Valor<T extends readonly { value: unknown }[]> = T[number]["value"];
 
@@ -67,12 +67,8 @@ export interface VehiclePhoto {
   miniatura: string;
 }
 
-/** Lo que el comprador indica antes de abrir WhatsApp. Todo es opcional. */
-export interface PurchaseIntentPayload {
-  pagos: Valor<typeof FORMAS_PAGO>[];
-  ciudad: string;
-  disponibilidad: Valor<typeof DISPONIBILIDAD> | null;
-}
+/** Lo que el comprador indica antes de abrir WhatsApp. Solo el nombre es obligatorio. */
+export type PurchaseIntentPayload = z.infer<typeof compraSchema>;
 
 /** Acción que se retoma al volver del acceso (?accion=). */
 export type AccionPendiente = "contactar" | "guardar";
