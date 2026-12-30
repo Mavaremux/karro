@@ -3,6 +3,9 @@
 import { useEffect, useRef, useState } from "react";
 import { KAR, MATRIZ_RUEDA, RO, RUEDA, VISTA_LOGO } from "./KarroLogo";
 
+/** La entrada más larga de la portada tras la cortina (finale: 650ms + 1500ms). */
+const ESPERA_ENTRADAS_MS = 2500;
+
 /**
  * Cortina de entrada, una vez por pestaña. La animación es solo CSS (globals.css): corre desde
  * el primer pintado y se retira sola aunque el JavaScript tarde. Aquí solo se desmonta.
@@ -10,6 +13,16 @@ import { KAR, MATRIZ_RUEDA, RO, RUEDA, VISTA_LOGO } from "./KarroLogo";
 export function Preloader() {
   const ref = useRef<HTMLDivElement>(null);
   const [terminado, setTerminado] = useState(false);
+
+  // Ya retirada la cortina y terminadas las entradas, las siguientes pantallas no esperan nada.
+  // No antes: acortar el delay de una animación en curso la haría saltar.
+  useEffect(() => {
+    if (!terminado) return;
+    const espera = setTimeout(() => {
+      document.documentElement.dataset.preloaderVisto = "";
+    }, ESPERA_ENTRADAS_MS);
+    return () => clearTimeout(espera);
+  }, [terminado]);
 
   useEffect(() => {
     let vigente = true;

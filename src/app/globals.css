@@ -98,7 +98,7 @@ body {
 :root { --ease-focus: cubic-bezier(0.16, 1, 0.3, 1); }
 
 /* 1. Enfoque: frena desde la izquierda hasta quedar nítido. */
-.karro-focus-in { animation: karro-focus-in var(--dur, 680ms) var(--ease-focus) var(--delay, 0ms) both; }
+.karro-focus-in { animation: karro-focus-in var(--dur, 680ms) var(--ease-focus) calc(var(--tras-cortina, 0ms) + var(--delay, 0ms)) both; }
 @keyframes karro-focus-in { from { opacity: 0; filter: blur(10px); transform: translate3d(-12px, 0, 0); } }
 
 /* 2. Salida de la palabra que se intercambia. */
@@ -106,17 +106,17 @@ body {
 @keyframes karro-focus-out { to { opacity: 0; filter: blur(8px); transform: translate3d(8px, 0, 0); } }
 
 /* 3. Aparición limpia: por letra en TextoEscrituraLimpia, o por bloque con --dur más largo. */
-.karro-char-in { animation: karro-char-in var(--dur, 220ms) ease-out var(--delay, 0ms) both; }
+.karro-char-in { animation: karro-char-in var(--dur, 220ms) ease-out calc(var(--tras-cortina, 0ms) + var(--delay, 0ms)) both; }
 @keyframes karro-char-in { from { opacity: 0; } }
 
 /* 4. Bloques cortos en cascada: suben 12px mientras aparecen. */
-.karro-subir { animation: karro-subir var(--dur, 600ms) var(--ease-focus) var(--delay, 0ms) both; }
+.karro-subir { animation: karro-subir var(--dur, 600ms) var(--ease-focus) calc(var(--tras-cortina, 0ms) + var(--delay, 0ms)) both; }
 @keyframes karro-subir { from { opacity: 0; transform: translate3d(0, 12px, 0); } }
 
 /* Abre el ancho de la extensión en TextoEnfoqueEmpuje; el centrado empuja la base. */
 .karro-expandir {
   grid-template-columns: 1fr;
-  animation: karro-expandir 820ms var(--ease-focus) var(--delay, 0ms) both;
+  animation: karro-expandir 820ms var(--ease-focus) calc(var(--tras-cortina, 0ms) + var(--delay, 0ms)) both;
 }
 @keyframes karro-expandir { from { grid-template-columns: 0fr; } }
 
@@ -151,16 +151,16 @@ body {
   background: radial-gradient(closest-side, var(--color-brand), transparent);
   opacity: 0.14;
   transform: scale(1.05);
-  animation: karro-finale-glow 2400ms var(--ease-focus) both;
+  animation: karro-finale-glow 2400ms var(--ease-focus) var(--tras-cortina, 0ms) both;
 }
 @keyframes karro-finale-glow { from { opacity: 0; transform: scale(0.8); } }
 
-.karro-finale-logo { animation: karro-finale-logo 1700ms var(--ease-focus) both; }
+.karro-finale-logo { animation: karro-finale-logo 1700ms var(--ease-focus) var(--tras-cortina, 0ms) both; }
 @keyframes karro-finale-logo {
   from { opacity: 0; filter: blur(16px); transform: scale(0.9) translate3d(0, 12px, 0); }
 }
 
-.karro-finale-tagline { animation: karro-finale-tagline 1500ms var(--ease-focus) 650ms both; }
+.karro-finale-tagline { animation: karro-finale-tagline 1500ms var(--ease-focus) calc(var(--tras-cortina, 0ms) + 650ms) both; }
 @keyframes karro-finale-tagline {
   from { opacity: 0; filter: blur(12px); transform: translate3d(-16px, 8px, 0) scale(0.97); }
 }
@@ -208,28 +208,33 @@ html:has(dialog[open]) { overflow: hidden; }
 }
 
 /*
- * Preloader: entra en 350ms, pausa y sale entre 600 y 850ms. Termina en visibility: hidden para
- * no interceptar toques aunque React tarde en desmontarlo.
+ * Preloader, 1s en total: letras 0-380ms, rueda 60-520ms, salida 680-1000ms. Solo transform y
+ * opacity: con cualquier otra propiedad la animación pasa al hilo principal y se traba al hidratar.
+ * Al salir queda fuera de la pantalla, así que no intercepta toques aunque React tarde en desmontarlo.
  */
 .karro-preloader {
   --ease-preloader: cubic-bezier(0.22, 1, 0.36, 1);
-  animation: karro-preloader-sale 250ms var(--ease-preloader) 600ms forwards;
+  animation: karro-preloader-sale 320ms cubic-bezier(0.76, 0, 0.24, 1) 680ms forwards;
 }
-@keyframes karro-preloader-sale { to { transform: translate3d(0, -100%, 0); visibility: hidden; } }
+@keyframes karro-preloader-sale { to { transform: translate3d(0, -100%, 0); } }
+
+/* Las entradas de la página empiezan cuando la cortina ya se está yendo, no tapadas por ella. */
+html:not([data-preloader-visto]) { --tras-cortina: 760ms; }
 
 /* Dentro del SVG, 1px es una unidad del viewBox: 60 equivalen a unos 12px en pantalla. */
-.karro-preloader-letras { animation: karro-preloader-letras 290ms var(--ease-preloader) var(--delay, 0ms) both; }
+.karro-preloader-letras { animation: karro-preloader-letras 320ms var(--ease-preloader) var(--delay, 0ms) both; }
 @keyframes karro-preloader-letras { from { opacity: 0; transform: translateY(60px); } }
 
 .karro-preloader-rueda {
   transform-box: fill-box;
   transform-origin: center;
-  animation: karro-preloader-rueda 350ms var(--ease-preloader) both;
+  animation: karro-preloader-rueda 460ms var(--ease-preloader) 60ms both;
 }
-@keyframes karro-preloader-rueda { from { opacity: 0; transform: rotate(-120deg) scale(0.85); } }
+@keyframes karro-preloader-rueda { from { opacity: 0; transform: rotate(-150deg) scale(0.85); } }
 
 html[data-preloader-visto] .karro-preloader { display: none; }
 @media (prefers-reduced-motion: reduce) {
+  html:not([data-preloader-visto]) { --tras-cortina: 0ms; }
   .karro-preloader { display: none; }
 }
 
