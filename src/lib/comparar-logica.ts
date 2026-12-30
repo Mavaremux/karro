@@ -36,6 +36,12 @@ export function resumen(autos: AutoResumible[]): string[] {
   if (autos.every((a) => a.precio_usd === barato.precio_usd)) frases.push("Cuestan lo mismo.");
   else if (barato.precio_usd < segundo.precio_usd)
     frases.push(`${barato.nombre} es el más barato: ${usd(segundo.precio_usd - barato.precio_usd)} menos que ${segundo.nombre}.`);
+  else {
+    // Con máximo 3 carros, un empate en el menor precio deja uno solo más caro.
+    const baratos = autos.filter((a) => a.precio_usd === barato.precio_usd);
+    const caro = autos.find((a) => a.precio_usd > barato.precio_usd)!;
+    frases.push(`${lista(baratos.map((a) => a.nombre))} son los más baratos: ${usd(caro.precio_usd - barato.precio_usd)} menos que ${caro.nombre}.`);
+  }
 
   const anio = Math.max(...autos.map((a) => a.anio));
   const nuevos = autos.filter((a) => a.anio === anio);
@@ -46,4 +52,29 @@ export function resumen(autos: AutoResumible[]): string[] {
   if (sinKm.length) frases.push(`Pregunta el kilometraje de: ${lista(sinKm.map((a) => a.nombre))}.`);
 
   return frases;
+}
+
+/** Cuánto le falta a cada valor para igualar al mejor. null en el mejor, sin dato o sin ganador. */
+export function distancias(valores: (number | null)[], preferir: "menor" | "mayor"): (number | null)[] {
+  const gana = mejores(valores, preferir);
+  const mejor = valores[gana.indexOf(true)] ?? null;
+  return valores.map((v, i) => (mejor === null || v === null || gana[i] ? null : Math.abs(v - mejor)));
+}
+
+/** Que nadie lo haya indicado no es que sean iguales: esas filas van aparte. */
+export function separarFilas<F extends { claves: (string | null)[] }>(filas: F[]) {
+  const unico = (f: F) => new Set(f.claves).size === 1;
+  return {
+    distintas: filas.filter((f) => !unico(f)),
+    iguales: filas.filter((f) => unico(f) && f.claves[0] !== null),
+    sinDato: filas.filter((f) => unico(f) && f.claves[0] === null),
+  };
+}
+
+/** "Toyota Corolla"; si se repite, con el año; si también coincide, numerado por orden. */
+export function nombresUnicos(autos: { marca: string; modelo: string; anio: number }[]): string[] {
+  const repetido = (lista: string[], i: number) => lista.filter((n) => n === lista[i]).length > 1;
+  const cortos = autos.map((a) => `${a.marca} ${a.modelo}`);
+  const conAnio = cortos.map((n, i) => (repetido(cortos, i) ? `${n} ${autos[i].anio}` : n));
+  return conAnio.map((n, i) => (repetido(conAnio, i) ? `${n} (${conAnio.slice(0, i + 1).filter((x) => x === n).length})` : n));
 }
