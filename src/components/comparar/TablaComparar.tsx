@@ -12,12 +12,13 @@ import {
   TRANSMISIONES,
 } from "@/lib/constants";
 import { cn, FOCO, formatearKm, formatearPrecio, mesAnio, urlImagen } from "@/lib/utils";
+import { nombreVendedor } from "@/lib/vendedor-logica";
 import type { Concesionario, Vendedor } from "@/lib/vendedores";
 import type { Vehiculo } from "@/types/vehiculo";
 
 export type AutoComparado = Omit<Vehiculo, "whatsapp" | "descripcion">;
 
-type Fila = { nombre: string; valores: (string | null)[]; gana?: boolean[] };
+type Fila = { nombre: string; valores: (string | null)[]; gana?: boolean[]; enlaces?: (string | null)[] };
 
 const etiqueta = (opciones: readonly { value: unknown; label: string }[], valor: unknown) =>
   opciones.find((o) => o.value === valor)?.label ?? null;
@@ -65,9 +66,9 @@ export function TablaComparar({
           valores: autos.map((a) => {
             const c = concesionarios.get(a.user_id);
             if (c) return `${c.nombre} (${c.verificado ? "concesionario verificado" : "concesionario"})`;
-            const v = vendedores.get(a.user_id);
-            return v ? (v.nombre ?? "Particular") : null;
+            return nombreVendedor(vendedores.get(a.user_id) ?? null, null);
           }),
+          enlaces: autos.map((a) => (vendedores.has(a.user_id) ? `/vendedores/${a.user_id}` : null)),
         },
         { nombre: "En KARRO desde", valores: autos.map((a) => { const v = vendedores.get(a.user_id); return v ? mesAnio(v.miembro_desde) : null; }) },
         { nombre: "Autos activos", valores: autos.map((a) => vendedores.get(a.user_id)?.activos.toString() ?? null) },
@@ -110,7 +111,16 @@ export function TablaComparar({
                     <span className="sr-only">
                       {autos[i].marca} {autos[i].modelo}:{" "}
                     </span>
-                    {valor ?? "Sin dato"}
+                    {valor && fila.enlaces?.[i] ? (
+                      <Link
+                        href={fila.enlaces[i]}
+                        className={cn("inline-flex min-h-[44px] max-w-full items-center rounded-lg underline underline-offset-4", FOCO)}
+                      >
+                        <span className="min-w-0 break-words">{valor}</span>
+                      </Link>
+                    ) : (
+                      (valor ?? "Sin dato")
+                    )}
                     {fila.gana?.[i] && (
                       <>
                         <Check size={14} className="ml-1 inline" aria-hidden="true" />

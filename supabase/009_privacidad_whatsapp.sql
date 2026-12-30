@@ -1,5 +1,5 @@
 -- KARRO · 009: el WhatsApp de un anuncio solo se lee con sesión. Idempotente.
--- Ejecutar DESPUÉS de 008 y JUNTO con el deploy: el código anterior pide whatsapp sin sesión.
+-- Ejecutar DESPUÉS de 010 y JUSTO DESPUÉS del deploy: el código anterior pide whatsapp sin sesión.
 -- Una columna nueva en vehiculos no la verá anon hasta añadirla a este grant.
 begin;
 

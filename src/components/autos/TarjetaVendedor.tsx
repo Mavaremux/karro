@@ -1,26 +1,24 @@
 import Link from "next/link";
-import { ShieldCheck } from "lucide-react";
 import { Avatar } from "@/components/perfil/Avatar";
-import { ANCLA_AUTOS, SIN_FILTROS, urlExplorar } from "@/lib/filtros";
 import { cn, FOCO, mesAnio, TRANSFORMACION_AVATAR, urlImagen } from "@/lib/utils";
+import { nombreVendedor, textoActivos } from "@/lib/vendedor-logica";
 import type { Concesionario, Vendedor } from "@/lib/vendedores";
+import { AvisoCompraSegura } from "./AvisoCompraSegura";
 import { DatosNegocio } from "./DatosNegocio";
 import { EstadisticasVendedor } from "./EstadisticasVendedor";
 import { InsigniaConcesionario } from "./InsigniaConcesionario";
 
 /** Quién vende: particulares y concesionarios. Solo datos de vistas públicas. */
 export function TarjetaVendedor({
-  userId,
   vendedor,
   concesionario,
 }: {
-  userId: string;
   vendedor: Vendedor | null;
   concesionario: Concesionario | null;
 }) {
-  if (!vendedor && !concesionario) return null;
+  const nombre = nombreVendedor(vendedor, concesionario);
+  if (!nombre) return null;
 
-  const nombre = concesionario?.nombre ?? vendedor?.nombre ?? "Particular";
   const foto = concesionario?.avatar ?? urlImagen(vendedor?.avatar_url ?? null, TRANSFORMACION_AVATAR);
 
   return (
@@ -42,8 +40,7 @@ export function TarjetaVendedor({
 
       {vendedor && (
         <p className="mt-3 text-sm text-mute">
-          En KARRO desde {mesAnio(vendedor.miembro_desde)}. {vendedor.activos}{" "}
-          {vendedor.activos === 1 ? "auto activo" : "autos activos"}.
+          En KARRO desde {mesAnio(vendedor.miembro_desde)}. {textoActivos(vendedor.activos)}.
         </p>
       )}
 
@@ -56,19 +53,16 @@ export function TarjetaVendedor({
         </>
       )}
 
-      {vendedor && vendedor.activos > 0 && (
+      {vendedor && (
         <Link
-          href={`${urlExplorar({ ...SIN_FILTROS, vendedor: userId })}#${ANCLA_AUTOS}`}
+          href={`/vendedores/${vendedor.id}`}
           className={cn("mt-2 inline-flex min-h-[44px] items-center rounded-lg text-sm font-bold text-brand", FOCO)}
         >
-          Ver los autos de este vendedor
+          Ver perfil y autos del vendedor
         </Link>
       )}
 
-      <p className="mt-2 flex gap-2 text-xs text-mute">
-        <ShieldCheck size={16} className="shrink-0 text-good" aria-hidden="true" />
-        <span>Revisa el carro y sus papeles en persona antes de pagar. No envíes anticipos.</span>
-      </p>
+      <AvisoCompraSegura className="mt-2" />
     </section>
   );
 }

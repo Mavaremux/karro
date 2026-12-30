@@ -84,6 +84,7 @@ karro/
    │  ├─ page.tsx             # Explorar (Server Component + filtros)
    │  ├─ autos/[id]/page.tsx  # Ficha
    │  ├─ comparar/page.tsx
+   │  ├─ vendedores/[id]/page.tsx # Perfil público del anunciante
    │  ├─ publicar/page.tsx    # requiere sesión
    │  ├─ mis-autos/page.tsx   # requiere sesión
    │  ├─ login/page.tsx
@@ -158,6 +159,7 @@ Nunca usar la `service_role` key en el cliente ni subirla al repositorio.
 
 ## 10. Fuera del MVP (no implementar aunque parezca fácil)
 Anuncios pagos, suscripciones de concesionarios, servicios financieros, chat interno, notificaciones, panel de admin
+
 ## 11. Diferenciadores (aprobado el 30 dic 2026)
 
 **Propuesta:** "Vende tu carro como un consignador, sin pagarle a uno."
@@ -166,11 +168,11 @@ Anuncios pagos, suscripciones de concesionarios, servicios financieros, chat int
 |---|---|---|
 | Privacidad del WhatsApp | El número deja de ser legible sin sesión por la API (migración 009) | Revisión de `001_endurecer.sql` |
 | Kit de venta | Desde Mis autos y la ficha propia: historia, post, texto, compartir y calculadora de ahorro | Lo que hace un consignador en Instagram |
-| Perfil de vendedor | Tarjeta en la ficha para todos, sus otros anuncios, aviso de compra segura, etiquetas "Nuevo" y "Único dueño" (migración 010) | Ficha de FullCarro |
+| Perfil de vendedor | Tarjeta en la ficha para todos, vista `/vendedores/[id]` con sus autos activos, aviso de compra segura, etiquetas "Nuevo" y "Único dueño" (migración 010) | Ficha de FullCarro |
 | Comparador (beta) | Sección `/comparar`: hasta 3 carros desde favoritos o búsqueda, datos del vendedor y enlace compartible; barra inferior de 4 ítems | §4 de este archivo |
 
 **Reemplaza a §4.3:** no hay botón "Comparar" en cada tarjeta; la selección se hace dentro de la sección.
 
 **Fuera:** chat interno, estado conectado, publicidad, botón Llamar.
 
-**Pendiente antes de dar F5 por cerrada:** ejecutar 009 y 010 en Supabase y probar en un teléfono real.
+**Pendiente antes de dar F5 por cerrada:** ejecutar 010 en Supabase, desplegar, ejecutar 009 justo después y probar en un teléfono real.

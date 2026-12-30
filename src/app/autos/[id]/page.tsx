@@ -175,7 +175,7 @@ export default async function FichaPage({ params, searchParams }: Props) {
 
           {activo && esDueno && <KitVenta auto={vehiculo} />}
 
-          <TarjetaVendedor userId={user_id} vendedor={vendedor} concesionario={concesionario} />
+          <TarjetaVendedor vendedor={vendedor} concesionario={concesionario} />
 
           {auto.estado === "activo" && !esDueno && <BotonReportar id={auto.id} />}
         </div>

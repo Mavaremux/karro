@@ -1,4 +1,5 @@
 import { cache } from "react";
+import { z } from "zod";
 import { createClient } from "@/lib/supabase/server";
 import { TRANSFORMACION_AVATAR, urlImagen } from "@/lib/utils";
 import type { DatosConcesionario, Estadisticas } from "@/types/vehiculo";
@@ -100,6 +101,19 @@ export async function obtenerVendedores(userIds: string[]): Promise<Map<string, 
   if (error) console.error("Vendedores públicos:", error.code, error.message);
   return new Map((data ?? []).map((v) => [v.id, v]));
 }
+
+/** Para /vendedores/[id]. Lanza si la base falla: un error no debe verse como "no existe". */
+export const buscarVendedor = cache(async (id: string): Promise<Vendedor | null> => {
+  if (!z.uuid().safeParse(id).success) return null;
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("vendedores_publicos")
+    .select("id, tipo, nombre, avatar_url, miembro_desde, activos")
+    .eq("id", id)
+    .maybeSingle<Vendedor>();
+  if (error) throw new Error(`Vendedor: ${error.code} ${error.message}`);
+  return data;
+});
 
 export const obtenerVendedor = cache(
   async (userId: string): Promise<Vendedor | null> => (await obtenerVendedores([userId])).get(userId) ?? null
