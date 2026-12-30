@@ -9,15 +9,15 @@ interface Props {
 }
 
 const EXPLICACION_VERIFICADO =
-  "Concesionario verificado: KARRO revisó su nombre comercial y su RIF.";
+  "Verificado por KARRO: revisamos su nombre comercial y su RIF.";
 
-/** Verificado lo otorga KARRO a mano (008); no depende de las ventas. */
+/** Verificado lo otorga KARRO a mano (011); no depende de las ventas. */
 export function InsigniaConcesionario({ tipo, verificado, size = "md" }: Props) {
   if (tipo !== "concesionario") return null;
 
   const Icono = verificado ? BadgeCheck : Building2;
   const corta = size === "sm";
-  const etiqueta = verificado ? (corta ? "Verificado" : "Concesionario verificado") : "Concesionario";
+  const etiqueta = verificado ? (corta ? "Verificado" : "Verificado por KARRO") : "Concesionario";
   const explicacion = verificado ? EXPLICACION_VERIFICADO : "Cuenta de concesionario";
 
   return (

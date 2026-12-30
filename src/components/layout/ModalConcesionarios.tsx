@@ -8,6 +8,7 @@ import { EstadoVerificacion } from "@/components/perfil/EstadoVerificacion";
 import { Button } from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import { Skeleton } from "@/components/ui/Skeleton";
+import type { EstadoCuentaConcesionario } from "@/lib/concesionario-estado";
 import { consultarEstadoConcesionario, type EstadoConcesionario } from "@/lib/concesionarios-actions";
 import { CUOTA_DIARIA_CONCESIONARIO, MAX_FOTOS_CONCESIONARIO } from "@/lib/constants";
 import { FormularioConcesionario } from "./FormularioConcesionario";
@@ -15,21 +16,21 @@ import { FormularioConcesionario } from "./FormularioConcesionario";
 const BENEFICIOS = [
   `Hasta ${MAX_FOTOS_CONCESIONARIO} fotos por vehículo, el doble que una cuenta particular.`,
   `Hasta ${CUOTA_DIARIA_CONCESIONARIO} publicaciones cada 24 horas.`,
-  "Insignia Concesionario en el catálogo y en tus fichas.",
-  "Insignia verde de verificado cuando revisamos tu negocio y tu RIF.",
+  "Insignia verde “Verificado por KARRO” en el catálogo y en tus fichas.",
   "Tasa de cierre histórica pública en cada ficha.",
 ];
-
-const AVISO = "rounded-xl border border-line bg-card-2 p-3.5 text-sm text-fg";
 
 /** Botón con su modal. El aspecto y el texto los pone quien lo usa. No usar dentro de un <form>. */
 export function ModalConcesionarios({
   className,
   role,
+  nombreAccesible,
   children,
 }: {
   className: string;
   role?: "menuitem";
+  /** Cuando el texto visible es más corto que el nombre completo. */
+  nombreAccesible?: string;
   children: React.ReactNode;
 }) {
   const router = useRouter();
@@ -67,13 +68,21 @@ export function ModalConcesionarios({
     void consultar();
   }
 
-  const negocio = cuenta?.estado === "concesionario" ? cuenta.negocio : null;
+  const negocio = cuenta && "negocio" in cuenta ? cuenta.negocio : null;
+  // A quien ya envió su solicitud no se le vuelve a vender la cuenta.
   const beneficios =
-    vista === "resumen" && !guardado && cuenta?.estado !== "concesionario" && cuenta?.estado !== "desactivada";
+    vista === "resumen" && (!cuenta || ["sin_sesion", "sin_solicitud", "incompleta", "error"].includes(cuenta.estado));
 
   return (
     <>
-      <button type="button" role={role} aria-haspopup="dialog" onClick={abrir} className={className}>
+      <button
+        type="button"
+        role={role}
+        aria-label={nombreAccesible}
+        aria-haspopup="dialog"
+        onClick={abrir}
+        className={className}
+      >
         {children}
       </button>
       <Modal abierto={abierto} onCerrar={cerrar} titulo="KARRO para concesionarios">
@@ -104,6 +113,16 @@ export function ModalConcesionarios({
   );
 }
 
+/** Lo que hace el botón en cada estado. Sin entrada, no hay nada que hacer. */
+const ACCION: Partial<Record<EstadoCuentaConcesionario, { texto: string; principal: boolean }>> = {
+  sin_solicitud: { texto: "Solicitar cuenta de concesionario", principal: true },
+  sin_datos: { texto: "Enviar solicitud", principal: true },
+  incompleta: { texto: "Completar solicitud", principal: true },
+  rechazada: { texto: "Corregir y reenviar", principal: true },
+  en_revision: { texto: "Editar datos enviados", principal: false },
+  aprobada: { texto: "Editar datos del negocio", principal: false },
+};
+
 function Resumen({
   cuenta,
   guardado,
@@ -117,51 +136,46 @@ function Resumen({
   onReintentar: () => void;
   onCerrar: () => void;
 }) {
-  switch (cuenta?.estado) {
-    case undefined:
-      return <Skeleton className="h-12" />;
-    case "sin_sesion":
-      return (
-        <Link
-          href="/login?modo=crear"
-          className="flex min-h-[48px] items-center justify-center rounded-xl bg-brand font-bold text-black active:bg-brand-hover"
-        >
-          Crear cuenta para activarla
-        </Link>
-      );
-    case "particular":
-      return (
-        <Button size="lg" className="w-full" onClick={onEditar}>
-          Activar cuenta de concesionario
+  if (!cuenta) return <Skeleton className="h-12" />;
+
+  if (cuenta.estado === "sin_sesion")
+    return (
+      <Link
+        href="/login?modo=crear"
+        className="flex min-h-[48px] items-center justify-center rounded-xl bg-brand font-bold text-black active:bg-brand-hover"
+      >
+        Crear cuenta para solicitarla
+      </Link>
+    );
+
+  if (cuenta.estado === "error")
+    return (
+      <div role="alert" className="flex flex-col gap-3">
+        <p className="rounded-xl border border-line bg-card-2 p-3.5 text-sm text-fg">No pudimos consultar tu cuenta.</p>
+        <Button variant="secondary" onClick={onReintentar}>
+          Reintentar
         </Button>
-      );
-    case "desactivada":
-      return <p className={AVISO}>KARRO desactivó la cuenta de concesionario de este perfil.</p>;
-    case "concesionario":
-      return (
-        <div className="karro-focus-in flex flex-col gap-4 [--dur:300ms]">
-          <p className="text-sm font-bold text-fg">
-            {guardado ? "Listo: datos guardados y cuenta de concesionario activa." : "Tu cuenta de concesionario está activa."}
-          </p>
-          <EstadoVerificacion negocio={cuenta.negocio} />
-          {guardado && (
-            <Button size="lg" onClick={onCerrar}>
-              Listo
-            </Button>
-          )}
-          <Button variant={guardado || cuenta.negocio ? "secondary" : "primary"} size="lg" onClick={onEditar}>
-            {cuenta.negocio ? "Editar datos del negocio" : "Completar datos del negocio"}
-          </Button>
-        </div>
-      );
-    case "error":
-      return (
-        <div role="alert" className="flex flex-col gap-3">
-          <p className={AVISO}>No pudimos consultar tu cuenta.</p>
-          <Button variant="secondary" onClick={onReintentar}>
-            Reintentar
-          </Button>
-        </div>
-      );
-  }
+      </div>
+    );
+
+  const accion = ACCION[cuenta.estado];
+  return (
+    <div className="karro-focus-in flex flex-col gap-4 [--dur:300ms]">
+      {cuenta.estado === "sin_solicitud" ? (
+        <p className="text-sm text-mute">KARRO revisa cada solicitud a mano antes de activar la cuenta.</p>
+      ) : (
+        <EstadoVerificacion estado={cuenta.estado} motivo={cuenta.negocio?.motivo_rechazo ?? null} />
+      )}
+      {guardado && (
+        <Button size="lg" onClick={onCerrar}>
+          Listo
+        </Button>
+      )}
+      {accion && (
+        <Button size="lg" variant={accion.principal && !guardado ? "primary" : "secondary"} onClick={onEditar}>
+          {accion.texto}
+        </Button>
+      )}
+    </div>
+  );
 }

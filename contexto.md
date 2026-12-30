@@ -10,8 +10,8 @@ KARRO es un marketplace automotriz para Venezuela: rápido, interactivo , minima
 - Cero formularios muy tediosos, navegación fluida, decisiones rápidas, animaciones intuitivas pero dinámicas y modernas, todo seguro.
 - **Definición de terminado:** publicar un auto en menos de 60 segundos desde un celular.
 - Moneda de precios: USD. Idioma de la interfaz: español.
-- Roles desde el inicio: **particular** y **concesionario** (misma cuenta, campo `tipo` en el perfil; el concesionario muestra una insignia). `tipo` solo se cambia desde el dashboard de Supabase.
-- **0 cuotas, 0 financiamiento y 0 pagos dentro de la página.** La cuenta de concesionario es gratis y se solicita con un formulario.
+- Roles desde el inicio: **particular** y **concesionario** (misma cuenta, campo `tipo` en el perfil; el concesionario muestra una insignia). `tipo` lo cambia la base cuando KARRO aprueba o retira la solicitud (011); nadie puede escribirlo desde la app.
+- **0 cuotas, 0 financiamiento y 0 pagos dentro de la página.** La cuenta de concesionario es gratis, se solicita con un formulario y solo se activa cuando KARRO la aprueba.
 
 ## 2. Stack obligatorio (no cambiar sin preguntar)
 - **Next.js** (App Router, carpeta `src/app`), TypeScript.
@@ -76,7 +76,7 @@ karro/
 ├─ next.config.ts
 ├─ supabase/
 │  ├─ schema.sql              # esquema + RLS (sección 6)
-│  └─ 001…007_*.sql           # migraciones, en orden y una sola vez
+│  └─ 001…011_*.sql           # migraciones, en orden y una sola vez
 └─ src/
    ├─ app/
    │  ├─ layout.tsx           # fuente, tema, barra inferior
@@ -115,14 +115,18 @@ karro/
 |---|---|---|
 | Fotos por vehículo | 8 | 16 |
 | Publicaciones cada 24 h | 5 | 25 |
-| Insignia | ninguna | `Concesionario`; `Concesionario verificado` con más de 5 ventas (6 o más) |
+| Insignia | ninguna | `Verificado por KARRO`, verde, al aprobarse la solicitud |
 
 - Los impone la base con triggers (`limites_cuenta()`). `src/lib/constants.ts` es su espejo para la interfaz: si cambia uno, cambiar el otro.
 - `vehiculos_metricas_log`: una fila por auto publicado, para siempre. Borrar un anuncio no libera cupo diario ni mejora la tasa de cierre. Sin acceso para `anon` ni `authenticated`.
 - Tasa de cierre = vendidos / publicados de toda la vida de la cuenta. Las ventas las declara el vendedor: la interfaz debe decirlo siempre.
 - Lectura: `perfiles_publicos` (totales, solo concesionarios) y `mis_estadisticas()` (los propios).
-- `solicitudes_concesionario`: máximo una pendiente por persona. Se aprueban a mano; el SQL está al final de la migración.
-- No volver a ejecutar 001 ni 005 después de 007.
+- `negocios_concesionario` guarda la solicitud (`solicitudes_concesionario`, de 007, ya no se usa). RIF y enlace (Instagram o web) son obligatorios.
+- **Aprobación (`011_concesionario_con_aprobacion.sql`):** toda solicitud nace `pendiente` y la cuenta sigue `particular`. `aprobada` la pasa a `concesionario`; cualquier otro estado la devuelve a `particular`. Si una aprobada cambia nombre comercial o RIF, vuelve a `pendiente` y a `particular`.
+- **Cómo revisar:** Table Editor > `negocios_concesionario`, filtrar `pendiente`, comprobar el RIF y cambiar `verificacion` a `aprobada`, o a `rechazada` con `motivo_rechazo`.
+- Una cuenta devuelta a particular conserva las fotos que ya tenía y puede editar o vender esos anuncios, pero no sumar fotos por encima de 8.
+- No pedir fotos de documentos: la subida actual a Cloudinary es pública.
+- No volver a ejecutar 001 ni 005 después de 007, ni 008 después de 011.
 
 ## 7. Variables de entorno (`.env.example`)
 ```text
@@ -155,7 +159,7 @@ Nunca usar la `service_role` key en el cliente ni subirla al repositorio.
 - [x] **F4.** Ficha del vehículo con galería y botón de WhatsApp. *(Cierre: datos reales + 375px OK + commit)*
 - [parcial] **F5.** Comparador de hasta 3 autos (beta). *(Cierre: sync URL/localStorage + 375px OK + commit)*
 - [x] **F6.** Mis autos: eliminar y marcar como vendido, insignia de concesionario. *(Cierre: ownership/RLS verificado + 375px OK + commit)*
-- [parcial] **F6b.** Concesionarios: límites por cuenta, solicitud, insignias y tasa de cierre. *(Cierre: 007 ejecutada en Supabase + prueba con una cuenta real + commit)*
+- [parcial] **F6b.** Concesionarios: límites por cuenta, solicitud, insignias y tasa de cierre. *(Cierre: 011 ejecutada en Supabase junto con el deploy + prueba con una cuenta real + commit)*
 - [ ] **F7.** Pulido: estados vacíos, errores, metadatos y Open Graph para compartir por WhatsApp, 10 a 15 autos reales de prueba, sin residuos de stacks previos.
 
 ## 10. Fuera del MVP (no implementar aunque parezca fácil)

@@ -235,18 +235,6 @@ const negocioSchema = z.object({
   nombre_comercial: textoSchema(2, MAX_NOMBRE_COMERCIAL, "Escribe el nombre comercial"),
   ciudad: z.enum(CIUDADES, { error: "Selecciona una ciudad" }),
   experiencia: z.enum(EXPERIENCIA.map((o) => o.value), { error: "Indica la experiencia" }),
-  enlace: z.preprocess(
-    vacioANull,
-    z
-      .string()
-      .transform(normalizarEnlace)
-      .pipe(
-        z
-          .url({ protocol: /^https$/, hostname: z.regexes.domain, error: "Escribe @tucuenta o tu página web" })
-          .max(200, "Admite hasta 200 caracteres")
-      )
-      .nullable()
-  ),
 });
 
 /** Lo que no corresponde a la modalidad se guarda vacío, aunque se haya escrito antes de cambiarla. */
@@ -282,14 +270,35 @@ const responsableSchema = z.object({
   responsable_nombre: textoSchema(3, MAX_RESPONSABLE, "Escribe el nombre del responsable"),
   responsable_cargo: textoSchema(2, MAX_CARGO, "Escribe su cargo"),
   whatsapp: whatsappSchema,
-  rif: z.preprocess(vacioANull, rifSchema.nullable()),
 });
 
-/** Un esquema por paso del alta. */
-export const PASOS_CONCESIONARIO = [negocioSchema, ubicacionSchema, responsableSchema] as const;
+const verificacionSchema = z.object({
+  rif: rifSchema,
+  enlace: z
+    .string()
+    .transform(normalizarEnlace)
+    .pipe(
+      z
+        .url({ protocol: /^https$/, hostname: z.regexes.domain, error: "Escribe @tucuenta o tu página web" })
+        .max(200, "Admite hasta 200 caracteres")
+    ),
+});
+
+export const declaracionSchema = z.object({
+  declaracion: z.literal(true, { error: "Marca la casilla para enviar la solicitud" }),
+});
+
+/** Un esquema por paso de la solicitud. El último es el resumen. */
+export const PASOS_CONCESIONARIO = [
+  negocioSchema,
+  ubicacionSchema,
+  responsableSchema,
+  verificacionSchema,
+  declaracionSchema,
+] as const;
 
 /** Zod descarta cualquier otra clave (verificacion, user_id…), y la base tampoco permite escribirlas. */
-export const concesionarioSchema = negocioSchema.and(ubicacionSchema).and(responsableSchema);
+export const concesionarioSchema = negocioSchema.and(ubicacionSchema).and(responsableSchema).and(verificacionSchema);
 
 const correoSchema = z
   .string()
