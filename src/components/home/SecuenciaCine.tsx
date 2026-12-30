@@ -20,14 +20,15 @@ const VISIBLE = 0.25;
 const FUNDIDO = "duration-[1100ms] ease-(--ease-focus) motion-reduce:transition-none";
 
 interface Props {
-  video: string;
+  /** movil: encuadre vertical, por debajo de 640px. */
+  video: { ancho: string; movil: string };
   /** Contenido inicial. Sus animaciones empiezan de cero en cada repetición. */
   children: React.ReactNode;
   /** El mismo mensaje en texto simple, para lectores de pantalla durante el cierre. */
   resumen: React.ReactNode;
 }
 
-export function SecuenciaCine({ video: src, children, resumen }: Props) {
+export function SecuenciaCine({ video: { ancho, movil }, children, resumen }: Props) {
   const [fase, setFase] = useState<Fase>("esperando");
   const [conImagen, setConImagen] = useState(false);
   const [pausado, setPausado] = useState(false);
@@ -122,7 +123,6 @@ export function SecuenciaCine({ video: src, children, resumen }: Props) {
     >
       <video
         ref={video}
-        src={src}
         muted
         playsInline
         preload="none"
@@ -133,13 +133,16 @@ export function SecuenciaCine({ video: src, children, resumen }: Props) {
         onPause={() => setPausado(true)}
         onTimeUpdate={(e) => alAvanzar(e.currentTarget)}
         onEnded={iniciarCierre}
-        onError={usarFallback}
         className={cn(
-          "pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover object-[50%_58%] brightness-[0.6] contrast-[1.12] saturate-[0.8] transition-opacity",
+          "pointer-events-none absolute inset-0 -z-20 h-full w-full object-cover object-[50%_60%] brightness-[1.35] contrast-[1.05] saturate-[0.6] sm:object-[85%_60%] transition-opacity",
           FUNDIDO,
           fase === "reproduciendo" && conImagen ? "opacity-100" : "opacity-0"
         )}
-      />
+      >
+        <source src={movil} type="video/mp4" media="(width < 40rem)" />
+        {/* Con <source>, el fallo de carga se avisa en la última, no en el <video>. */}
+        <source src={ancho} type="video/mp4" onError={usarFallback} />
+      </video>
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 -z-10 bg-gradient-to-b from-ink via-ink/55 to-ink"

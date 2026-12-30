@@ -4,7 +4,8 @@ import { TextoEnfoqueEmpuje } from "@/components/ui/TextoEnfoqueEmpuje";
 import { TextoEscrituraLimpia } from "@/components/ui/TextoEscrituraLimpia";
 import { SecuenciaCine } from "./SecuenciaCine";
 
-const VIDEO = "/video/karro-backgroundvideo.mp4";
+// Mismo plano con dos encuadres: el carro va a la derecha y en un teléfono quedaría fuera del cuadro.
+const VIDEO = { ancho: "/video/karro-compra-ancho.mp4", movil: "/video/karro-compra-movil.mp4" };
 
 const SUBTITULO =
   "El marketplace automotriz directo de Venezuela: sin rodeos, sin comisiones y trato real por WhatsApp.";
