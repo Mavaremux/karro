@@ -16,6 +16,10 @@
 
 /* Alto de la barra inferior, incluido el indicador de inicio del iPhone. */
 :root { --nav-alto: calc(4rem + env(safe-area-inset-bottom)); }
+/* Desde lg no hay barra inferior: sus enlaces están en el Header. */
+@media (width >= 64rem) {
+  :root { --nav-alto: 0px; }
+}
 
 body {
   background: var(--color-ink);

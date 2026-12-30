@@ -158,7 +158,7 @@ export function VehicleBuyBox({
         )}
       </div>
 
-      {/* Sobre la BottomNav, que es fija en todas las pantallas. globals.css le hace sitio en el Footer. */}
+      {/* Sobre la BottomNav: ninguna de las dos se ve desde lg. globals.css le hace sitio en el Footer. */}
       {cta && (
         <div
           data-barra-compra

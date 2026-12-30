@@ -28,7 +28,7 @@ KARRO es un marketplace automotriz para Venezuela: rápido, interactivo , minima
 - Fondo casi negro, superficies grises oscuras, **naranja fuerte** solo para acciones y acentos.
 - Tipografía: Inter (o system-ui). Precios y números en peso bold, tamaño grande.
 - Esquinas `rounded-lg`/`rounded-xl`, bordes finos `border-line`, sin sombras pesadas ni degradados.
-- Navegación móvil: barra inferior fija con 4 ítems: Explorar, Comparar, **Publicar** (botón central naranja), Mis autos.
+- Navegación móvil: barra inferior fija con 4 ítems: Explorar, Comparar, **Publicar** (botón central naranja), Mis autos. Desde `lg` la barra inferior desaparece y los mismos enlaces (`components/layout/enlaces.ts`) van en una cápsula de vidrio centrada en el Header, con "Concesionarios" al final.
 - Botón primario: fondo `brand` con texto negro. Botón secundario: borde `line`, texto `fg`.
 - En el comparador, resaltar en verde el mejor valor de cada fila (precio más bajo, año más nuevo, km más bajo).
 - Estados vacíos y de carga siempre diseñados (skeletons oscuros, no spinners genéricos).

@@ -42,11 +42,11 @@ export default async function LoginPage({
   const modoInicial: Modo = nuevaClave ? "recuperar" : modo === "crear" ? "crear" : "entrar";
 
   return (
-    <div className="relative isolate min-h-[calc(100dvh-8.5rem)] overflow-hidden">
+    <div className="relative isolate min-h-[calc(100dvh-4.5rem-var(--nav-alto))] overflow-hidden">
       <div aria-hidden="true" className="hero-cuadricula absolute inset-0 -z-10" />
       <div aria-hidden="true" className="hero-glow absolute -z-10" />
 
-      <div className="mx-auto grid w-full max-w-md items-center gap-12 px-4 py-6 lg:min-h-[calc(100dvh-8.5rem)] lg:max-w-5xl lg:grid-cols-2 lg:py-10">
+      <div className="mx-auto grid w-full max-w-md items-center gap-12 px-4 py-6 lg:min-h-[calc(100dvh-4.5rem-var(--nav-alto))] lg:max-w-5xl lg:grid-cols-2 lg:py-10">
         <div className="hidden flex-col gap-8 lg:flex">
           <p className="text-5xl leading-[1.05] font-bold tracking-tight text-fg">
             <TextoEscrituraLimpia texto="Vende tu carro sin intermediarios." />

@@ -17,7 +17,7 @@ export async function Footer() {
   ];
 
   return (
-    // El padding inferior deja libre la BottomNav, visible también en desktop.
+    // El padding inferior deja libre la BottomNav, que desde lg no existe y mide 0.
     <footer className="border-t border-line pb-[calc(var(--nav-alto)+1.5rem)]">
       <div className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 pt-8">
         <div className="flex flex-col gap-6 md:flex-row md:justify-between">
