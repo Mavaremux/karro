@@ -6,7 +6,7 @@ import type { Vehiculo } from "@/types/vehiculo";
 
 const FORMATOS = {
   historia: { width: 1080, height: 1920, foto: 1200 },
-  post: { width: 1080, height: 1350, foto: 850 },
+  post: { width: 1080, height: 1350, foto: 780 },
 } as const;
 
 const Formato = z.enum(["historia", "post"]).catch("historia");
@@ -49,6 +49,7 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
   const { width, height, foto } = FORMATOS[formato];
   // El generador de imágenes no lee WebP ni AVIF: se pide JPG.
   const portada = await incrustar(urlImagen(data.imagenes[0], `f_jpg,q_auto,c_fill,g_auto,w_${width},h_${foto}`));
+  const nombre = `${data.marca} ${data.modelo} ${data.anio}`;
   const detalle = [data.km !== null ? formatearKm(data.km) : null, data.ciudad].filter(Boolean).join("  ·  ");
 
   return new ImageResponse(
@@ -63,7 +64,8 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
         <div style={{ flex: 1, display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 32, padding: 64 }}>
           <div style={{ display: "flex", flexDirection: "column" }}>
             <div style={{ display: "flex", fontSize: 120 }}>{formatearPrecio(data.precio_usd)}</div>
-            <div style={{ display: "flex", fontSize: 56, marginTop: 8 }}>{`${data.marca} ${data.modelo} ${data.anio}`}</div>
+            {/* Un nombre largo se achica y se corta en dos líneas: no empuja la marca fuera de la imagen. */}
+            <div style={{ display: "block", lineClamp: 2, fontSize: nombre.length > 32 ? 44 : 56, marginTop: 8 }}>{nombre}</div>
             <div style={{ display: "flex", fontSize: 40, marginTop: 16, color: "#a1a1aa" }}>{detalle}</div>
           </div>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", fontSize: 40 }}>

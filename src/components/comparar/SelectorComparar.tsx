@@ -2,11 +2,12 @@
 
 import Image from "next/image";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useOptimistic, useState, useTransition } from "react";
 import { Car, Check, Share2, X } from "lucide-react";
 import { alternarSeleccion, guardarSeleccion, leerSeleccion, useHidratado } from "@/lib/comparar";
 import { MAX_COMPARAR } from "@/lib/comparar-logica";
 import { useFavoritos } from "@/lib/favoritos";
+import { condicionesBusqueda } from "@/lib/filtros";
 import { createClient } from "@/lib/supabase/client";
 import { cn, FOCO, formatearPrecio, urlImagen } from "@/lib/utils";
 
@@ -15,7 +16,8 @@ type Candidato = { id: string; marca: string; modelo: string; anio: number; prec
 const COLUMNAS = "id, marca, modelo, anio, precio_usd, imagenes";
 
 export function SelectorComparar({ elegidos }: { elegidos: { id: string; nombre: string }[] }) {
-  const ids = elegidos.map((e) => e.id);
+  // Optimista: dos toques seguidos no parten de la misma selección mientras responde el servidor.
+  const [ids, setIds] = useOptimistic(elegidos.map((e) => e.id));
   const router = useRouter();
   const hidratado = useHidratado();
   const favoritos = useFavoritos();
@@ -23,25 +25,26 @@ export function SelectorComparar({ elegidos }: { elegidos: { id: string; nombre:
   const [candidatos, setCandidatos] = useState<Candidato[] | null>(null);
   const [aviso, setAviso] = useState("");
   const [pendiente, iniciar] = useTransition();
-  const clave = ids.join(",");
+  const clave = elegidos.map((e) => e.id).join(",");
 
   // Llegar sin ids (barra inferior) recupera la última selección; con ids, se recuerdan.
   useEffect(() => {
     if (clave) return guardarSeleccion(clave.split(","));
-    if (window.location.search) return;
+    // Un enlace sin ningún auto disponible no se recuerda: el aviso saldría en cada visita.
+    if (new URLSearchParams(window.location.search).has("ids")) return guardarSeleccion([]);
     const previos = leerSeleccion();
     if (previos.length) router.replace(`/comparar?ids=${previos.join(",")}`, { scroll: false });
   }, [clave, router]);
 
   useEffect(() => {
     let vigente = true;
-    // Solo letras, números, espacios y guion: nada que altere el filtro de la consulta.
-    const q = texto.replace(/[^\p{L}\p{N} -]/gu, "").trim().slice(0, 40);
+    const condiciones = condicionesBusqueda(texto);
     const espera = setTimeout(async () => {
       const guardados = favoritos.split(",").filter(Boolean);
-      if (!q && guardados.length === 0) return setCandidatos([]);
+      if (condiciones.length === 0 && guardados.length === 0) return setCandidatos([]);
       let consulta = createClient().from("vehiculos").select(COLUMNAS).eq("estado", "activo");
-      consulta = q ? consulta.or(`marca.ilike.%${q}%,modelo.ilike.%${q}%`) : consulta.in("id", guardados);
+      if (condiciones.length === 0) consulta = consulta.in("id", guardados);
+      for (const condicion of condiciones) consulta = consulta.or(condicion);
       const { data, error } = await consulta.limit(12).returns<Candidato[]>();
       if (!vigente) return;
       if (error) setAviso("No se pudo buscar. Reintenta.");
@@ -58,11 +61,15 @@ export function SelectorComparar({ elegidos }: { elegidos: { id: string; nombre:
     if (nuevo.lleno) return setAviso(`Ya tienes ${MAX_COMPARAR}. Quita uno para añadir otro.`);
     setAviso("");
     guardarSeleccion(nuevo.ids);
-    iniciar(() => router.replace(nuevo.ids.length ? `/comparar?ids=${nuevo.ids.join(",")}` : "/comparar?ids=", { scroll: false }));
+    iniciar(() => {
+      setIds(nuevo.ids);
+      router.replace(`/comparar?ids=${nuevo.ids.join(",")}`, { scroll: false });
+    });
   }
 
   async function compartir() {
-    const url = window.location.href;
+    // Desde la selección y no desde la barra: así no viajan los autos ya vendidos.
+    const url = `${window.location.origin}/comparar?ids=${clave}`;
     try {
       if (typeof navigator.share === "function" && matchMedia("(pointer: coarse)").matches) {
         await navigator.share({ title: "Comparación en KARRO", url });
@@ -77,7 +84,7 @@ export function SelectorComparar({ elegidos }: { elegidos: { id: string; nombre:
 
   return (
     <section aria-label="Elegir autos" className="flex flex-col gap-3" aria-busy={pendiente}>
-      {ids.length >= 2 && (
+      {elegidos.length >= 2 && (
         <button
           type="button"
           onClick={compartir}
