@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
-import { SelectorComparar } from "@/components/comparar/SelectorComparar";
-import { TablaComparar, type AutoComparado } from "@/components/comparar/TablaComparar";
-import { leerIds, resumen } from "@/lib/comparar-logica";
+import { Comparador } from "@/components/comparar/Comparador";
+import { crearVista, type AutoComparado } from "@/components/comparar/vista";
+import { leerIds } from "@/lib/comparar-logica";
 import { createClient } from "@/lib/supabase/server";
 import { obtenerConcesionarios, obtenerVendedores } from "@/lib/vendedores";
 
@@ -37,49 +37,11 @@ export default async function CompararPage({
     obtenerVendedores(autos.map((a) => a.user_id)),
     obtenerConcesionarios(autos.map((a) => a.user_id)),
   ]);
-  const frases = resumen(autos.map((a) => ({ ...a, nombre: `${a.marca} ${a.modelo}` })));
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-4">
-      <div>
-        <h1 className="flex items-center gap-2 text-xl font-bold text-fg">
-          Comparar
-          <span className="rounded-lg border border-brand/40 px-2 py-0.5 text-xs text-brand">Beta</span>
-        </h1>
-        <p className="text-sm text-mute">
-          {autos.length >= 2 ? "Los datos los declara cada vendedor." : "Elige 2 o 3 carros para verlos lado a lado."}
-        </p>
-      </div>
-
-      {autos.length < pedidos.length && (
-        <p role="status" className="rounded-xl border border-line bg-card p-3 text-sm text-fg">
-          Algún carro de este enlace ya se vendió o fue eliminado.
-        </p>
-      )}
-
-      {autos.length === 1 && (
-        <p className="rounded-xl border border-line bg-card p-3 text-sm text-fg">
-          Tienes {autos[0].marca} {autos[0].modelo}. Añade otro para comparar.
-        </p>
-      )}
-
-      {autos.length >= 2 && (
-        <>
-          <section aria-labelledby="cambia" className="rounded-xl border border-line bg-card p-4">
-            <h2 id="cambia" className="text-base font-bold text-fg">
-              Lo que cambia
-            </h2>
-            <ul className="mt-2 flex flex-col gap-1 text-sm text-fg">
-              {frases.map((f) => (
-                <li key={f}>{f}</li>
-              ))}
-            </ul>
-          </section>
-          <TablaComparar autos={autos} vendedores={vendedores} concesionarios={concesionarios} />
-        </>
-      )}
-
-      <SelectorComparar elegidos={autos.map((a) => ({ id: a.id, nombre: `${a.marca} ${a.modelo} ${a.anio}` }))} />
-    </div>
+    <Comparador
+      autos={autos.map((a) => crearVista(a, vendedores.get(a.user_id) ?? null, concesionarios.get(a.user_id) ?? null))}
+      faltan={autos.length < pedidos.length}
+    />
   );
 }

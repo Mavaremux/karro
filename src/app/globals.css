@@ -242,6 +242,54 @@ html[data-preloader-visto] .karro-preloader { display: none; }
 html:has(.karro-preloader) .modal[open] { animation: none; opacity: 0; }
 html:has(.karro-preloader) .modal[open]::backdrop { opacity: 0; }
 
+/*
+ * Comparador. Una sola curva; solo transform y opacity. Salidas y reacomodos van en Comparador.tsx,
+ * porque dependen de posiciones medidas.
+ */
+:root { --ease-comparar: cubic-bezier(0.22, 1, 0.36, 1); }
+
+.comparar-toque { transition: transform 150ms var(--ease-comparar); }
+.comparar-toque:active { transform: scale(0.98); }
+
+.comparar-foto { animation: comparar-foto 280ms var(--ease-comparar) var(--tras-cortina, 0ms) both; }
+@keyframes comparar-foto { from { opacity: 0; transform: scale(0.96); } }
+
+/* Al llegar a dos autos, una vez: suben las filas (400ms en total) y después aparece la respuesta. */
+[data-entrando] .comparar-fila {
+  animation: comparar-fila 200ms var(--ease-comparar) calc(var(--tras-cortina, 0ms) + var(--orden) * 40ms) both;
+}
+@keyframes comparar-fila { from { opacity: 0; transform: translate3d(0, 8px, 0); } }
+[data-entrando] :is(.comparar-respuesta, .comparar-distancia) {
+  animation: comparar-aparece 280ms var(--ease-comparar) calc(var(--tras-cortina, 0ms) + 400ms) both;
+}
+@keyframes comparar-aparece { from { opacity: 0; } }
+
+.comparar-compacto {
+  opacity: 0;
+  transform: translate3d(0, -8px, 0);
+  transition: opacity 180ms var(--ease-comparar), transform 180ms var(--ease-comparar);
+}
+.comparar-compacto[data-visible] { opacity: 1; transform: none; }
+
+.comparar-iguales[open] .comparar-iguales-lista { animation: comparar-iguales 240ms var(--ease-comparar); }
+@keyframes comparar-iguales { from { opacity: 0; transform: translate3d(0, -8px, 0); } }
+
+/* La hoja de elegir sube completa desde abajo; en pantallas anchas el modal va centrado. */
+.modal[open]:has([data-hoja]) { animation: comparar-hoja 320ms var(--ease-comparar); }
+@keyframes comparar-hoja { from { transform: translate3d(0, 100%, 0); } }
+@media (width >= 40rem) {
+  .modal[open]:has([data-hoja]) { animation-name: modal-entra; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .comparar-toque, .comparar-compacto { transition: none; }
+  .comparar-toque:active, .comparar-compacto { transform: none; }
+  .comparar-foto,
+  [data-entrando] :is(.comparar-fila, .comparar-respuesta, .comparar-distancia),
+  .comparar-iguales[open] .comparar-iguales-lista,
+  .modal[open]:has([data-hoja]) { animation: none; }
+}
+
 /* Banner de perfil sin imagen. */
 .banner-vacio {
   background: radial-gradient(120% 160% at 15% 0%, rgb(255 106 0 / 0.35), transparent 60%), var(--color-card-2);
