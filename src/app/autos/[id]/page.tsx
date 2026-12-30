@@ -155,6 +155,7 @@ export default async function FichaPage({ params, searchParams }: Props) {
         >
           <VehicleBuyBox
             vehiculo={vehiculo}
+            foto={fotos[0]?.miniatura ?? null}
             vendedor={{
               concesionario: concesionario && {
                 nombre: concesionario.nombre,

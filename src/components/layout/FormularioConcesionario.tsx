@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useRef, useState, useTransition } from "react";
+import { TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { Input } from "@/components/ui/Input";
 import { Select } from "@/components/ui/Select";
+import { vuelveARevision } from "@/lib/concesionario-estado";
 import { guardarConcesionario } from "@/lib/concesionarios-actions";
 import {
   CIUDADES,
@@ -15,14 +17,17 @@ import {
   MAX_ZONA,
   MODALIDADES,
 } from "@/lib/constants";
-import { cn, enfocarPrimerError } from "@/lib/utils";
-import { concesionarioSchema, erroresPorCampo, PASOS_CONCESIONARIO } from "@/lib/validators";
-import type { DatosConcesionario } from "@/types/vehiculo";
+import { cn, enfocarPrimerError, FOCO } from "@/lib/utils";
+import { concesionarioSchema, declaracionSchema, erroresPorCampo, PASOS_CONCESIONARIO } from "@/lib/validators";
+import type { DatosConcesionario, MiConcesionario } from "@/types/vehiculo";
 
 type Campos = Record<keyof DatosConcesionario, string>;
 
-const TITULOS = ["Tu negocio", "Cómo trabajas", "Responsable"] as const;
-const ULTIMO = TITULOS.length - 1;
+const TITULOS = ["Tu negocio", "Ubicación", "Responsable", "RIF y enlace", "Revisa y envía"] as const;
+const RESUMEN = TITULOS.length - 1;
+
+const etiqueta = (opciones: readonly { value: string; label: string }[], valor: string) =>
+  opciones.find((o) => o.value === valor)?.label ?? "";
 
 function aCampos(datos: DatosConcesionario | null): Campos {
   return {
@@ -42,13 +47,14 @@ function aCampos(datos: DatosConcesionario | null): Campos {
 }
 
 interface Props {
-  /** null: alta, un paso a la vez. Con datos: edición, todo junto. */
-  datos: DatosConcesionario | null;
+  /** null: solicitud nueva, un paso a la vez. Con datos: corrección, todo junto. */
+  datos: MiConcesionario | null;
   onGuardado: () => void;
 }
 
 export function FormularioConcesionario({ datos, onGuardado }: Props) {
   const [campos, setCampos] = useState(() => aCampos(datos));
+  const [declaracion, setDeclaracion] = useState(false);
   const [paso, setPaso] = useState(0);
   const [intentado, setIntentado] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -64,7 +70,11 @@ export function FormularioConcesionario({ datos, onGuardado }: Props) {
   }, [paso]);
 
   const porPasos = datos === null;
-  const validacion = (porPasos ? PASOS_CONCESIONARIO[paso] : concesionarioSchema).safeParse(campos);
+  // Una pendiente ya está enviada y una aprobada solo se edita: lo demás es enviar (o reenviar).
+  const envia = datos === null || datos.verificacion === "rechazada" || datos.verificacion === "sin_solicitar";
+  const pierdeAprobacion = datos !== null && vuelveARevision(datos, campos);
+  const esquema = porPasos ? PASOS_CONCESIONARIO[paso] : concesionarioSchema.and(declaracionSchema);
+  const validacion = esquema.safeParse({ ...campos, declaracion });
   const errores = intentado ? erroresPorCampo(validacion.error) : {};
 
   const campo = (clave: keyof Campos) => ({
@@ -90,11 +100,11 @@ export function FormularioConcesionario({ datos, onGuardado }: Props) {
       enfocarPrimerError(e.currentTarget);
       return;
     }
-    if (porPasos && paso < ULTIMO) return irA(paso + 1);
+    if (porPasos && paso < RESUMEN) return irA(paso + 1);
 
     iniciar(async () => {
       try {
-        const fallo = await guardarConcesionario(campos);
+        const fallo = await guardarConcesionario({ ...campos, declaracion });
         if (fallo) setError(fallo);
         else onGuardado();
       } catch {
@@ -113,14 +123,6 @@ export function FormularioConcesionario({ datos, onGuardado }: Props) {
       />
       <Select {...campo("ciudad")} label="Ciudad *" options={CIUDADES} />
       <Select {...campo("experiencia")} label="Experiencia vendiendo autos *" options={EXPERIENCIA} />
-      <Input
-        {...campo("enlace")}
-        label="Instagram o web (opcional)"
-        placeholder="@tucuenta"
-        autoCapitalize="none"
-        spellCheck={false}
-        hint="No se publica. Nos ayuda a verificar tu negocio."
-      />
     </>,
     <>
       <Select {...campo("modalidad")} label="Modalidad *" options={MODALIDADES} />
@@ -178,16 +180,110 @@ export function FormularioConcesionario({ datos, onGuardado }: Props) {
         placeholder="0424 1234567"
         hint="Solo para que KARRO te contacte."
       />
+    </>,
+    <>
       <Input
         {...campo("rif")}
-        label="RIF (opcional)"
+        label="RIF *"
         placeholder="J-12345678-9"
         maxLength={14}
         autoCapitalize="characters"
-        hint="Solo para obtener la insignia verde. No se publica."
+        hint="Lo comprobamos a mano. No se publica."
+      />
+      <Input
+        {...campo("enlace")}
+        label="Instagram o web del negocio *"
+        placeholder="@tucuenta"
+        autoCapitalize="none"
+        spellCheck={false}
+        hint="Nos ayuda a confirmar que el negocio existe. No se publica."
       />
     </>,
   ];
+
+  const resumen: [string, string][][] = [
+    [
+      ["Nombre comercial", campos.nombre_comercial],
+      ["Ciudad", campos.ciudad],
+      ["Experiencia", etiqueta(EXPERIENCIA, campos.experiencia)],
+    ],
+    [
+      ["Modalidad", etiqueta(MODALIDADES, campos.modalidad)],
+      campos.modalidad === "consignacion" ? ["Zona", campos.zona] : ["Dirección", campos.direccion],
+    ],
+    [
+      ["Responsable", campos.responsable_nombre],
+      ["Cargo", campos.responsable_cargo],
+      ["WhatsApp", campos.whatsapp],
+    ],
+    [
+      ["RIF", campos.rif.toUpperCase()],
+      ["Instagram o web", campos.enlace],
+    ],
+  ];
+
+  const casilla = (
+    <div>
+      <label className="flex min-h-[44px] cursor-pointer items-center gap-3 text-sm text-fg">
+        <input
+          type="checkbox"
+          checked={declaracion}
+          onChange={(e) => setDeclaracion(e.target.checked)}
+          aria-invalid={errores.declaracion ? true : undefined}
+          aria-describedby={errores.declaracion ? "concesionario-declaracion-error" : undefined}
+          className={cn("h-5 w-5 shrink-0 accent-brand", FOCO)}
+        />
+        Declaro que los datos son ciertos
+      </label>
+      {errores.declaracion && (
+        <span id="concesionario-declaracion-error" className="text-xs text-bad">
+          {errores.declaracion}
+        </span>
+      )}
+    </div>
+  );
+
+  const textoEnviar = envia
+    ? datos?.verificacion === "rechazada"
+      ? "Reenviar solicitud"
+      : "Enviar solicitud"
+    : pierdeAprobacion
+      ? "Guardar y volver a revisión"
+      : "Guardar cambios";
+
+  function resumenVista() {
+    return (
+      <>
+        {resumen.map((filas, i) => (
+          <div key={TITULOS[i]} className="border-b border-line pb-2">
+            <div className="flex items-center justify-between gap-3">
+              <h4 className="text-sm font-bold text-fg">{TITULOS[i]}</h4>
+              <button
+                type="button"
+                aria-label={`Cambiar ${TITULOS[i]}`}
+                onClick={() => irA(i)}
+                className={cn("min-h-[44px] rounded-lg px-2 text-sm font-bold text-brand", FOCO)}
+              >
+                Cambiar
+              </button>
+            </div>
+            <dl className="flex flex-col gap-1">
+              {filas.map(([nombre, valor]) => (
+                <div key={nombre} className="flex justify-between gap-4 text-sm">
+                  <dt className="shrink-0 text-mute">{nombre}</dt>
+                  <dd className="min-w-0 text-right break-words text-fg">{valor}</dd>
+                </div>
+              ))}
+            </dl>
+          </div>
+        ))}
+        {casilla}
+        <p className="text-xs text-mute">
+          KARRO revisa cada solicitud a mano. Hasta que se apruebe, tu cuenta funciona como particular.
+        </p>
+      </>
+    );
+  }
 
   return (
     <form noValidate onSubmit={enviar} className="flex flex-col gap-5">
@@ -198,8 +294,8 @@ export function FormularioConcesionario({ datos, onGuardado }: Props) {
           ))}
         </div>
       )}
-      {secciones.map((contenido, i) =>
-        porPasos && i !== paso ? null : (
+      {[...secciones, porPasos && resumenVista()].map((contenido, i) =>
+        !contenido || (porPasos && i !== paso) ? null : (
           <section
             key={TITULOS[i]}
             aria-labelledby={`concesionario-seccion-${i}`}
@@ -223,6 +319,16 @@ export function FormularioConcesionario({ datos, onGuardado }: Props) {
           </section>
         )
       )}
+      {!porPasos && casilla}
+      {pierdeAprobacion && (
+        <p role="alert" className="flex gap-2 rounded-xl border border-brand/40 bg-brand/10 p-3.5 text-sm text-fg">
+          <TriangleAlert size={18} className="shrink-0 text-brand" aria-hidden="true" />
+          <span>
+            Cambiaste el nombre comercial o el RIF. Al guardar, tu cuenta vuelve a revisión y pasa a particular hasta
+            que la aprobemos de nuevo.
+          </span>
+        </p>
+      )}
       {error && (
         <p role="alert" className="rounded-xl border border-bad/30 bg-bad/10 p-3.5 text-sm text-bad">
           {error}
@@ -235,7 +341,7 @@ export function FormularioConcesionario({ datos, onGuardado }: Props) {
           </Button>
         )}
         <Button type="submit" size="lg" disabled={pendiente} className="flex-1">
-          {pendiente ? "Guardando…" : !porPasos ? "Guardar datos" : paso < ULTIMO ? "Continuar" : "Activar mi cuenta"}
+          {pendiente ? "Enviando…" : porPasos && paso < RESUMEN ? "Continuar" : textoEnviar}
         </Button>
       </div>
     </form>

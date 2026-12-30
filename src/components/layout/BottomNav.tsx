@@ -2,60 +2,53 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Search, PlusCircle, Car, ArrowLeftRight } from "lucide-react";
+import { ENLACES, enlaceActivo } from "./enlaces";
 
+/** Por debajo de lg. Desde ahí los mismos enlaces van en el Header y --nav-alto vale 0. */
 export function BottomNav() {
-  const pathname = usePathname();
+  const ruta = usePathname();
 
   return (
-    <nav className="fixed bottom-0 inset-x-0 z-50 h-(--nav-alto) border-t border-line bg-ink pb-[env(safe-area-inset-bottom)]">
-      {/* Cuatro columnas iguales; en desktop no se estiran a todo el ancho. */}
+    <nav
+      aria-label="Principal"
+      className="fixed inset-x-0 bottom-0 z-50 h-(--nav-alto) border-t border-line bg-ink pb-[env(safe-area-inset-bottom)] lg:hidden"
+    >
+      {/* Cuatro columnas iguales; en tablet no se estiran a todo el ancho. */}
       <div className="mx-auto grid h-full max-w-lg grid-cols-4">
-        {/* Explorar */}
-        <NavItem href="/" label="Explorar" icon={Search} active={pathname === "/"} />
+        {ENLACES.map((enlace) => {
+          const { href, label, icon: Icon } = enlace;
+          const activo = enlaceActivo(enlace, ruta);
 
-        <NavItem href="/comparar" label="Comparar" icon={ArrowLeftRight} active={pathname === "/comparar"} />
+          // Publicar: botón central destacado.
+          if (href === "/publicar")
+            return (
+              <div key={href} className="flex items-center justify-center">
+                <Link
+                  href={href}
+                  aria-label="Publicar auto"
+                  className="flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-0.5 rounded-xl bg-brand px-4 py-2 text-black active:bg-brand-hover"
+                >
+                  <Icon size={22} strokeWidth={2.5} aria-hidden="true" />
+                  <span className="text-[10px] leading-none font-bold">{label}</span>
+                </Link>
+              </div>
+            );
 
-        {/* Publicar — botón central destacado */}
-        <div className="flex items-center justify-center">
-          <Link
-            href="/publicar"
-            className="flex min-h-[44px] min-w-[44px] flex-col items-center justify-center gap-0.5 rounded-xl bg-brand px-4 py-2 text-black active:bg-brand-hover"
-            aria-label="Publicar auto"
-          >
-            <PlusCircle size={22} strokeWidth={2.5} />
-            <span className="text-[10px] font-bold leading-none">Publicar</span>
-          </Link>
-        </div>
-
-        {/* Mis autos */}
-        <NavItem href="/mis-autos" label="Mis autos" icon={Car} active={pathname.startsWith("/mis-autos")} />
+          return (
+            <Link
+              key={href}
+              href={href}
+              aria-current={activo ? "page" : undefined}
+              className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 transition-colors ${
+                activo ? "text-brand" : "text-mute hover:text-fg"
+              }`}
+            >
+              <Icon size={22} strokeWidth={activo ? 2.5 : 2} aria-hidden="true" />
+              <span className="text-[10px] leading-none">{label}</span>
+            </Link>
+          );
+        })}
       </div>
     </nav>
-  );
-}
-
-function NavItem({
-  href,
-  label,
-  icon: Icon,
-  active,
-}: {
-  href: string;
-  label: string;
-  icon: React.ElementType;
-  active: boolean;
-}) {
-  return (
-    <Link
-      href={href}
-      className={`flex min-h-[44px] flex-col items-center justify-center gap-0.5 transition-colors ${
-        active ? "text-brand" : "text-mute hover:text-fg"
-      }`}
-      aria-current={active ? "page" : undefined}
-    >
-      <Icon size={22} strokeWidth={active ? 2.5 : 2} />
-      <span className="text-[10px] leading-none">{label}</span>
-    </Link>
   );
 }

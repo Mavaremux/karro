@@ -12,7 +12,7 @@ const SECCIONES = [
     parrafos: [
       "Si creas una cuenta: tu correo y, si los agregas, tu nombre, descripción y fotos de perfil. La contraseña la gestiona nuestro proveedor de acceso y nosotros no podemos verla.",
       "Si publicas: los datos del vehículo, sus fotos y el WhatsApp de contacto.",
-      "Si activas una cuenta de concesionario: los datos del negocio (nombre, ciudad, modalidad, experiencia y dirección o zona), el nombre, cargo y WhatsApp del responsable y, si los agregas, el RIF y tu Instagram o web.",
+      "Si solicitas una cuenta de concesionario: los datos del negocio (nombre, ciudad, modalidad, experiencia y dirección o zona), el RIF, su Instagram o web, y el nombre, cargo y WhatsApp del responsable. Los guardamos aunque la solicitud se rechace, para que puedas corregirla. No pedimos fotos de documentos.",
       "Si reportas un anuncio: el motivo y el detalle que escribas. No guardamos quién lo envió.",
     ],
   },
@@ -21,7 +21,7 @@ const SECCIONES = [
     parrafos: [
       "Todo lo que pones en un anuncio activo lo puede ver cualquiera. El número de WhatsApp solo lo ven las personas que inician sesión. Si no quieres mostrar tu número personal, usa otro para vender.",
       "Mientras tengas un anuncio activo también son públicos tu nombre público, tu foto de perfil, el mes en que creaste la cuenta y cuántos autos tienes activos.",
-      "Tu correo no aparece en tus anuncios. En las cuentas de concesionario también son públicos el nombre, la descripción y las imágenes del perfil, además de los datos del negocio y cuántos autos ha publicado y vendido. El RIF, el Instagram o web y los datos del responsable no se publican: solo los usamos para verificar el negocio.",
+      "Tu correo no aparece en tus anuncios. En las cuentas de concesionario aprobadas también son públicos el nombre, la descripción y las imágenes del perfil, además de los datos del negocio y cuántos autos ha publicado y vendido. El RIF, el Instagram o web y los datos del responsable no se publican: solo los usamos para revisar la solicitud, y mientras no se apruebe nada de ella es público.",
     ],
   },
   {
@@ -33,7 +33,7 @@ const SECCIONES = [
   {
     titulo: "Quién procesa los datos",
     parrafos: [
-      "Usamos Supabase para las cuentas y los anuncios, Cloudinary para las fotos y Vercel para alojar el sitio. Al tocar el botón de WhatsApp sales de KARRO y aplican las reglas de WhatsApp.",
+      "Usamos Supabase para las cuentas y los anuncios, Cloudinary para las fotos y Vercel para alojar el sitio. Tu nombre, forma de pago, ciudad y disponibilidad al contactar a un vendedor solo redactan el mensaje en tu navegador: no los guardamos. Al tocar el botón de WhatsApp sales de KARRO y aplican las reglas de WhatsApp.",
     ],
   },
   {

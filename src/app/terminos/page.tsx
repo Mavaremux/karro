@@ -30,7 +30,8 @@ const SECCIONES = [
   {
     titulo: "Concesionarios",
     parrafos: [
-      "La cuenta de concesionario es gratis y se activa al completar los datos del negocio, que deben ser ciertos. Podemos desactivarla si no lo son.",
+      "La cuenta de concesionario es gratis, pero hay que solicitarla. KARRO revisa a mano los datos del negocio, el RIF y el Instagram o web, y puede aprobar o rechazar la solicitud. Hasta que se apruebe, la cuenta funciona como particular.",
+      "Los datos deben ser ciertos. Si cambias el nombre comercial o el RIF, la cuenta vuelve a revisión y pasa a particular mientras tanto. Podemos retirar la aprobación si los datos no son ciertos.",
       "La insignia verde significa que KARRO revisó el nombre comercial y el RIF. No garantiza los vehículos ni las ventas que declara el vendedor.",
     ],
   },
@@ -53,5 +54,5 @@ const SECCIONES = [
 ];
 
 export default function TerminosPage() {
-  return <PaginaTexto titulo="Términos de uso" actualizado="27 de diciembre de 2026" secciones={SECCIONES} />;
+  return <PaginaTexto titulo="Términos de uso" actualizado="30 de diciembre de 2026" secciones={SECCIONES} />;
 }
