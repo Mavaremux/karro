@@ -31,13 +31,13 @@ export async function Header() {
         </Link>
 
         {/* Por debajo de lg solo se ve el botón, sin cápsula: es el mismo, para montar el modal una vez. */}
-        <div className="hidden shrink-0 items-center sm:flex lg:rounded-full lg:border lg:border-white/10 lg:bg-white/[0.04] lg:p-0.5">
+        <div className="hidden shrink-0 items-center sm:flex lg:rounded-full lg:bg-white/[0.04] lg:p-0.5">
           <EnlacesSuperior />
           <span aria-hidden="true" className="mx-1.5 hidden h-5 w-px bg-white/15 lg:block" />
           <ModalConcesionarios
             nombreAccesible="KARRO para concesionarios"
             className={cn(
-              "flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 text-sm font-bold text-fg hover:bg-white/10 lg:rounded-full lg:border-white/20 lg:bg-white/[0.07]",
+              "flex min-h-[44px] items-center gap-1.5 rounded-xl border border-white/10 bg-white/[0.03] px-3.5 text-sm font-bold text-fg hover:bg-white/10 lg:rounded-full lg:border-0 lg:bg-transparent lg:px-4 lg:hover:bg-white/5",
               FOCO
             )}
           >

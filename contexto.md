@@ -28,7 +28,7 @@ KARRO es un marketplace automotriz para Venezuela: rápido, interactivo , minima
 - Fondo casi negro, superficies grises oscuras, **naranja fuerte** solo para acciones y acentos.
 - Tipografía: Inter (o system-ui). Precios y números en peso bold, tamaño grande.
 - Esquinas `rounded-lg`/`rounded-xl`, bordes finos `border-line`, sin sombras pesadas ni degradados.
-- Navegación móvil: barra inferior fija con 4 ítems: Explorar, Comparar, **Publicar** (botón central naranja), Mis autos. Desde `lg` la barra inferior desaparece y los mismos enlaces (`components/layout/enlaces.ts`) van en una cápsula de vidrio centrada en el Header, con "Concesionarios" al final.
+- Navegación móvil: barra inferior fija con 4 ítems: Explorar, Comparar, **Publicar** (botón central naranja), Mis autos. Desde `lg` la barra inferior desaparece y los mismos enlaces (`components/layout/enlaces.ts`) van en una cápsula plana centrada en el Header, con "Concesionarios" al final. La página activa lleva una píldora blanca al 10% que se desliza; el naranja queda para las acciones.
 - Botón primario: fondo `brand` con texto negro. Botón secundario: borde `line`, texto `fg`.
 - En el comparador, resaltar en verde el mejor valor de cada fila (precio más bajo, año más nuevo, km más bajo).
 - Estados vacíos y de carga siempre diseñados (skeletons oscuros, no spinners genéricos).
@@ -64,6 +64,7 @@ Uso: `bg-ink`, `bg-card`, `border-line`, `bg-brand`, `text-fg`, `text-mute`, `te
 3. **Comparar:** hasta 3 vehículos lado a lado. Sección propia en beta: se elige desde favoritos o búsqueda. IDs guardados en `localStorage` y reflejados en la URL (`/comparar?ids=a,b,c`).
 4. **Ficha del vehículo:** galería deslizable, especificaciones clave, insignia de concesionario si aplica, botón fijo "Contactar por WhatsApp" o "COMPRAR" (`https://wa.me/<numero>?text=...` con el nombre del auto).
    - "Contactar y Comprar" abre una vista a pantalla completa: datos del comprador (solo el nombre es obligatorio) y confirmación con vista previa del mensaje. WhatsApp se abre con un toque de la persona. KARRO no guarda esos datos ni puede saber si el mensaje se envió: la interfaz nunca lo afirma.
+   - El enlace compartido muestra una tarjeta JPG de 1200x630 (foto, precio, nombre) que arma Cloudinary: `tarjetaEnlace()` en `lib/kit.ts`. No usar `ImageResponse` para esto.
 5. **Mis autos:** lista propia con botón eliminar (confirmación simple), marcar como vendido y editar (incluye agregar, quitar y reordenar fotos).
 6. **Concesionarios:** solicitud desde el modal, insignia en tarjetas, ficha y perfil, y tasa de cierre histórica en la ficha y en el perfil. Reglas en la sección 6.
 
@@ -173,7 +174,7 @@ Anuncios pagos, suscripciones de concesionarios, servicios financieros, chat int
 | Bloque | Qué cambia en el sitio | De dónde se toma |
 |---|---|---|
 | Privacidad del WhatsApp | El número deja de ser legible sin sesión por la API (migración 009) | Revisión de `001_endurecer.sql` |
-| Kit de venta | Desde Mis autos y la ficha propia: historia, post, texto, compartir y calculadora de ahorro | Lo que hace un consignador en Instagram |
+| Kit de venta | Desde la pantalla de éxito al publicar, Mis autos y la ficha propia: historia, post, texto, compartir y calculadora de ahorro | Lo que hace un consignador en Instagram |
 | Perfil de vendedor | Tarjeta en la ficha para todos, vista `/vendedores/[id]` con sus autos activos, aviso de compra segura, etiquetas "Nuevo" y "Único dueño" (migración 010) | Ficha de FullCarro |
 | Comparador (beta) | Sección `/comparar`: hasta 3 carros en ranuras que se llenan desde favoritos o búsqueda, primero lo que cambia y lo igual plegado, datos del vendedor y enlace compartible; barra inferior de 4 ítems | §4 de este archivo |
 
