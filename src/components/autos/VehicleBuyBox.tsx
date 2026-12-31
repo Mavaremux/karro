@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Heart, ShieldCheck } from "lucide-react";
 import { Button } from "@/components/ui/Button";
 import { agregarFavorito, alternarFavorito, useFavoritos } from "@/lib/favoritos";
+import { ANCLA_AUTOS } from "@/lib/filtros";
 import { cn, FOCO, formatearKm, formatearPrecio } from "@/lib/utils";
 import type { AccionPendiente, VehicleDetail, VehicleSeller } from "@/types/vehiculo";
 import { BotonCompartir } from "./BotonCompartir";
@@ -108,6 +109,22 @@ export function VehicleBuyBox({
           <span className="self-start rounded-lg border border-bad/40 px-2 py-1 text-xs font-bold text-bad">
             Vendido
           </span>
+        )}
+
+        {/* Quien llega con un enlace viejo necesita saber qué pasó y a dónde seguir. */}
+        {!activo && !esDueno && (
+          <div className="flex flex-col gap-3">
+            <p className="text-sm text-mute">Este carro ya se vendió. Hay otros publicados en KARRO.</p>
+            <Link
+              href={`/#${ANCLA_AUTOS}`}
+              className={cn(
+                "flex min-h-[48px] items-center justify-center rounded-xl bg-brand px-4 font-bold text-black hover:bg-brand-hover active:bg-brand-hover",
+                FOCO
+              )}
+            >
+              Ver carros disponibles
+            </Link>
+          </div>
         )}
 
         {concesionario && (
