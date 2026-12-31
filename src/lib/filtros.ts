@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { ANIO_MAX, ANIO_MIN, CIUDADES, MARCAS, MAX_FAVORITOS } from "@/lib/constants";
+import { ANIO_MAX, ANIO_MIN, CAMIONETAS, CIUDADES, MARCAS, MAX_FAVORITOS } from "@/lib/constants";
 
 /** Orden de Explorar. "recientes" es el valor por defecto y no se escribe en la URL. */
 export const ORDENES = [
@@ -73,13 +73,19 @@ export function limpiarBusqueda(valor: string): string {
 
 /**
  * Una condición OR por palabra (se combinan con AND): "toyota corolla 2015" exige
- * que cada palabra esté en la marca, en el modelo o sea el año.
+ * que cada palabra esté en la marca, en el modelo o sea el año. "Camionetas" se traduce a sus modelos.
  */
 export function condicionesBusqueda(q: string): string[] {
   return limpiarBusqueda(q)
     .split(" ")
     .filter(Boolean)
     .map((palabra) => {
+      if (/^camionetas?$/i.test(palabra)) {
+        return [
+          ...CAMIONETAS.marcas.map((m) => `marca.ilike."${m}"`),
+          ...CAMIONETAS.modelos.map((m) => `modelo.ilike."%${m}%"`),
+        ].join(",");
+      }
       const partes = [`marca.ilike."%${palabra}%"`, `modelo.ilike."%${palabra}%"`];
       const anio = entero(palabra, ANIO_MIN, ANIO_MAX);
       if (anio) partes.push(`anio.eq.${anio}`);

@@ -1,12 +1,10 @@
 import Link from "next/link";
 import { RUEDA } from "@/components/ui/KarroLogo";
-import { TextoEscrituraLimpia } from "@/components/ui/TextoEscrituraLimpia";
 import { TextoIntercambioBlur } from "@/components/ui/TextoIntercambioBlur";
 import { ANCLA_AUTOS, type Filtros } from "@/lib/filtros";
-import { Buscador } from "./Buscador";
+import { HeroSearch } from "./HeroSearch";
 
 const REMATES = ["tu historia.", "tu camino.", "tu viaje."];
-const PILARES = ["publicación gratuita", "0 pagos internos", "whatsapp directo"];
 const ESQUINAS = [
   "top-5 left-5 border-t border-l",
   "top-5 right-5 border-t border-r",
@@ -14,16 +12,11 @@ const ESQUINAS = [
   "right-5 bottom-5 border-r border-b",
 ];
 
-export function Hero({ filtros }: { filtros: Filtros }) {
+export function HeroSection({ filtros }: { filtros: Filtros }) {
   return (
     // Descuenta el Header (3.5rem + borde) y la BottomNav, que también es fija en desktop.
-    <section className="relative isolate flex min-h-[calc(100svh-3.5rem-1px-var(--nav-alto))] flex-col items-center justify-center overflow-hidden px-5 pt-14 pb-12 text-center sm:px-6 lg:py-9">
+    <section className="relative isolate flex min-h-[calc(100svh-3.5rem-1px-var(--nav-alto))] flex-col items-center justify-center overflow-hidden px-5 py-12 text-center sm:px-6 lg:py-9">
       <Atmosfera />
-
-      <p className="mb-7 inline-flex items-center gap-2.5 rounded-full border border-white/[0.08] bg-white/[0.025] px-3.5 py-1.5 font-mono text-[11px] tracking-[0.18em] text-fg/75 uppercase backdrop-blur-sm sm:mb-9 lg:mb-7">
-        <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-brand" />
-        <TextoEscrituraLimpia texto="venezuela · trato directo" />
-      </p>
 
       {/* El min() mantiene cada línea entera a 320px y cede altura en pantallas bajas. */}
       <h1 className="karro-display text-[min(12.16vw,13svh,clamp(2.85rem,9.2vw,6.8rem))] text-fg">
@@ -40,10 +33,10 @@ export function Hero({ filtros }: { filtros: Filtros }) {
       </p>
 
       <div className="mt-9 w-full max-w-2xl sm:mt-11 lg:mt-10">
-        <Buscador filtros={filtros} />
+        <HeroSearch filtros={filtros} />
       </div>
 
-      <div className="mt-6 flex flex-wrap items-center justify-center gap-3 sm:mt-7">
+      <div className="mt-4 flex flex-wrap items-center justify-center gap-3 sm:mt-5">
         <a
           href={`#${ANCLA_AUTOS}`}
           className="flex min-h-[44px] items-center px-4 text-sm font-bold text-mute transition-colors hover:text-fg"
@@ -57,18 +50,6 @@ export function Hero({ filtros }: { filtros: Filtros }) {
           Publicar mi carro gratis
         </Link>
       </div>
-
-      <div className="mt-14 w-full max-w-3xl sm:mt-16 lg:mt-10">
-        <div aria-hidden="true" className="h-px bg-gradient-to-r from-transparent via-white/10 to-transparent" />
-        <ul className="mt-5 flex flex-col items-center gap-2 font-mono text-[11px] tracking-[0.14em] text-mute/80 uppercase tabular-nums md:flex-row md:justify-between">
-          {PILARES.map((pilar, i) => (
-            <li key={pilar}>
-              <span aria-hidden="true">0{i + 1} · </span>
-              {pilar}
-            </li>
-          ))}
-        </ul>
-      </div>
     </section>
   );
 }
@@ -81,10 +62,11 @@ function Atmosfera() {
       <div className="portada-cuadricula absolute inset-0" />
       <svg
         viewBox="-100 -100 200 200"
-        className="karro-wheel-drift absolute top-1/2 left-1/2 -mt-[24rem] -ml-[16rem] h-[48rem] w-[48rem] fill-fg opacity-[0.045]"
+        className="karro-wheel-drift absolute top-1/2 left-1/2 -mt-[24rem] -ml-[16rem] h-[48rem] w-[48rem] fill-fg opacity-[0.015]"
       >
         <path fillRule="evenodd" d={RUEDA} />
       </svg>
+      <div className="bg-noise absolute inset-0" />
       {ESQUINAS.map((lados) => (
         <span key={lados} className={`absolute hidden h-3 w-3 border-white/15 md:block ${lados}`} />
       ))}
