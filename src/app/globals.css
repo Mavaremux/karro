@@ -123,6 +123,9 @@ body {
 .karro-subir { animation: karro-subir var(--dur, 600ms) var(--ease-focus) calc(var(--tras-cortina, 0ms) + var(--delay, 0ms)) both; }
 @keyframes karro-subir { from { opacity: 0; transform: translate3d(0, 12px, 0); } }
 
+/* 5. Aparición corta de una pieza, una vez: la vista previa del kit y el cierre del comparador. */
+.karro-entrar { animation: karro-subir 250ms cubic-bezier(0.22, 1, 0.36, 1) calc(var(--tras-cortina, 0ms) + var(--delay, 0ms)) both; }
+
 /* Abre el ancho de la extensión en TextoEnfoqueEmpuje; el centrado empuja la base. */
 .karro-expandir {
   grid-template-columns: 1fr;
@@ -131,7 +134,7 @@ body {
 @keyframes karro-expandir { from { grid-template-columns: 0fr; } }
 
 /* ActivarEnViewport la pone solo bajo el fold. Al quitarla, las animaciones empiezan de cero. */
-[data-espera] :is(.karro-focus-in, .karro-char-in, .karro-subir) { animation: none; opacity: 0; }
+[data-espera] :is(.karro-focus-in, .karro-char-in, .karro-subir, .karro-entrar) { animation: none; opacity: 0; }
 [data-espera] .karro-expandir { animation: none; grid-template-columns: 0fr; }
 
 @media (prefers-reduced-motion: reduce) {
@@ -139,6 +142,7 @@ body {
   .karro-focus-out,
   .karro-char-in,
   .karro-subir,
+  .karro-entrar,
   .karro-finale-logo,
   .karro-finale-tagline,
   .karro-wheel-drift {
@@ -150,6 +154,7 @@ body {
   .karro-focus-out,
   .karro-char-in,
   .karro-subir,
+  .karro-entrar,
   .karro-finale-logo,
   .karro-finale-tagline { opacity: 1 !important; }
   .karro-finale-glow { animation: none !important; }

@@ -80,7 +80,7 @@ export function Wizard({ initialWhatsapp = "", tipoCuenta, maxFotos }: WizardPro
     }
   }
 
-  if (publicado) return <AnuncioPublicado auto={publicado} foto={formulario.imagenes[0]} />;
+  if (publicado) return <AnuncioPublicado auto={publicado} />;
 
   return (
     <div className="mx-auto w-full max-w-lg px-4 py-6">

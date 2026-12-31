@@ -95,12 +95,6 @@ export function columnasHistoria(
   ].filter((c) => c.valor);
 }
 
-/** Lo que se ahorra frente a la comisión que la persona escribe. null si no es un porcentaje válido. */
-export function ahorro(precio: number, comision: string): number | null {
-  const pct = Number(comision.trim().replace(",", "."));
-  return Number.isFinite(pct) && pct > 0 && pct <= 100 ? Math.round((precio * pct) / 100) : null;
-}
-
 const SIETE_DIAS = 7 * 24 * 60 * 60 * 1000;
 
 export function etiquetas(
