@@ -17,6 +17,9 @@
 /.next/
 /out/
 
+# Satoshi: su licencia prohíbe redistribuirla. La descarga scripts/fuentes.mjs.
+/fuentes/
+
 # production
 /build
 
