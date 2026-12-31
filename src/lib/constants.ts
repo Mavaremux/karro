@@ -9,6 +9,18 @@ export const MARCAS = [
   "Otra",
 ] as const;
 
+/** La base no guarda la carrocería: buscar "camionetas" equivale a buscar estas marcas y modelos. */
+export const CAMIONETAS = {
+  marcas: ["Jeep", "Land Rover", "RAM"],
+  modelos: [
+    "4Runner", "Amarok", "Autana", "Blazer", "Bronco", "Captiva", "Compass", "CR-V", "CX-5", "D-Max",
+    "Duster", "Durango", "EcoSport", "Escape", "Expedition", "Explorer", "F-150", "F150", "F-250",
+    "Fortuner", "Frontier", "Hilux", "L200", "Land Cruiser", "LUV", "Montero", "Outlander", "Pathfinder",
+    "Patrol", "Prado", "Ranger", "RAV4", "Santa Fe", "Silverado", "Sorento", "Sportage", "Suburban",
+    "Tacoma", "Tahoe", "Terios", "Tiggo", "Tiguan", "Tucson", "Tundra", "Vitara", "Wingle", "X-Trail",
+  ],
+} as const;
+
 export const CIUDADES = [
   "Caracas", "Maracaibo", "Valencia", "Barquisimeto", "Maracay",
   "Maturín", "Barinas", "San Cristóbal", "Ciudad Guayana", "Mérida",

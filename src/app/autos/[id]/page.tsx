@@ -23,7 +23,7 @@ type Props = {
   searchParams: Promise<{ [clave: string]: string | string[] | undefined }>;
 };
 
-/** Solo devuelve autos activos, o propios del usuario con sesión. */
+/** Autos activos, propios, o vendidos si se llega con su enlace (012). Nunca trae whatsapp. */
 const obtenerAuto = cache(async (id: string): Promise<Omit<Vehiculo, "whatsapp"> | null> => {
   if (!z.uuid().safeParse(id).success) return null;
 
@@ -37,9 +37,16 @@ const obtenerAuto = cache(async (id: string): Promise<Omit<Vehiculo, "whatsapp">
     .maybeSingle<Omit<Vehiculo, "whatsapp">>();
 
   if (error) throw new Error(`Ficha: ${error.code} ${error.message}`);
-  if (!data) return null;
-  if (data.estado !== "activo" && (await getUsuario())?.id !== data.user_id) return null;
-  return data;
+  if (data) return data;
+
+  // RLS no deja leer de la tabla un vendido ajeno: solo esta función, y solo por id.
+  const vendido = await supabase.rpc("vehiculo_vendido", { p_id: id }).maybeSingle<Omit<Vehiculo, "whatsapp">>();
+  if (vendido.error) {
+    // PGRST202: falta ejecutar 012. La ficha sigue como antes.
+    if (vendido.error.code === "PGRST202") return null;
+    throw new Error(`Ficha vendida: ${vendido.error.code} ${vendido.error.message}`);
+  }
+  return vendido.data;
 });
 
 /** Dominio de producción, también en las vistas previas de Vercel. Fuera de Vercel, el de la petición. */

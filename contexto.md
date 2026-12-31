@@ -78,7 +78,7 @@ karro/
 ├─ next.config.ts
 ├─ supabase/
 │  ├─ schema.sql              # esquema + RLS (sección 6)
-│  └─ 001…011_*.sql           # migraciones, en orden y una sola vez
+│  └─ 001…012_*.sql           # migraciones, en orden y una sola vez
 └─ src/
    ├─ app/
    │  ├─ layout.tsx           # fuente, tema, barra inferior
@@ -109,6 +109,7 @@ karro/
 
 ```
 - Borrado: se elimina la fila. Las imágenes huérfanas en Cloudinary se limpian más adelante (no es prioridad del MVP).
+- Un auto vendido sale de los listados, pero su enlace sigue abriendo la ficha marcada "Vendido", sin contacto (`vehiculo_vendido(id)`, `012_vendidos_por_enlace.sql`). No abrir la política de lectura de `vehiculos` para esto: con sesión se leería el WhatsApp de quien ya vendió. Para que el enlace deje de abrir, se elimina el anuncio.
 - Las consultas usan el cliente de Supabase directamente; la seguridad la imponen las políticas RLS, no el código del cliente.
 - Estados del MVP: `vehiculos.estado` usa `activo` y `vendido` de forma intencional (no exigir `borrador` ni `pausado` en el MVP).
 

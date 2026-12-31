@@ -5,7 +5,7 @@ import { CierrePublicar } from "@/components/home/CierrePublicar";
 import { ComoFunciona } from "@/components/home/ComoFunciona";
 import { CompraSegura } from "@/components/home/CompraSegura";
 import { ExplorarPor } from "@/components/home/ExplorarPor";
-import { Hero } from "@/components/home/Hero";
+import { HeroSection } from "@/components/home/HeroSection";
 import { ModalBienvenida } from "@/components/home/ModalBienvenida";
 import { PorQueKarro } from "@/components/home/PorQueKarro";
 import { PreguntasFrecuentes } from "@/components/home/PreguntasFrecuentes";
@@ -22,7 +22,7 @@ export default async function ExplorarPage({
 
   return (
     <>
-      <Hero filtros={filtros} />
+      <HeroSection filtros={filtros} />
       {/*
         Destacados del día: aquí irá <Spotlight autos={destacadosDelDia} />, en su propia sección y solo
         si destacadosDelDia.length > 0. Hoy la base no marca destacados, así que no se muestra nada.
