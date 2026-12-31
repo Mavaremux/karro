@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { ahorro, etiquetas, textoAnuncio } from "../src/lib/kit.ts";
+import { etiquetas, textoAnuncio } from "../src/lib/kit.ts";
 
 test("texto del anuncio con datos reales y enlace", () => {
   assert.equal(
@@ -11,11 +11,6 @@ test("texto del anuncio con datos reales y enlace", () => {
 test("omite el kilometraje si no hay", () => {
   const t = textoAnuncio({ marca: "A", modelo: "B", anio: 2000, precio_usd: 1000, km: null, ciudad: "C" }, "u");
   assert.ok(t.includes("$1,000 · C\n"));
-});
-test("ahorro solo con una comisión válida", () => {
-  assert.equal(ahorro(10000, "5"), 500);
-  assert.equal(ahorro(9500, "3,5"), 333);
-  for (const mal of ["", "0", "-2", "101", "abc"]) assert.equal(ahorro(10000, mal), null);
 });
 test("etiquetas salen de datos, no se inventan", () => {
   const ahora = new Date("2026-12-30T00:00:00Z");

@@ -65,6 +65,7 @@ Uso: `bg-ink`, `bg-card`, `border-line`, `bg-brand`, `text-fg`, `text-mute`, `te
 4. **Ficha del vehículo:** galería deslizable, especificaciones clave, insignia de concesionario si aplica, botón fijo "Contactar por WhatsApp" o "COMPRAR" (`https://wa.me/<numero>?text=...` con el nombre del auto).
    - "Contactar y Comprar" abre una vista a pantalla completa: datos del comprador (solo el nombre es obligatorio) y confirmación con vista previa del mensaje. WhatsApp se abre con un toque de la persona. KARRO no guarda esos datos ni puede saber si el mensaje se envió: la interfaz nunca lo afirma.
    - El enlace compartido muestra una tarjeta JPG de 1200x630 (foto, precio, nombre) que arma Cloudinary: `tarjetaEnlace()` en `lib/kit.ts`. No usar `ImageResponse` para esto.
+   - La historia (1080x1920) y el post (1080x1350) salen de `/autos/[id]/kit` con la fuente Satoshi. **Satoshi no va en git** (su licencia prohíbe redistribuirla): `scripts/fuentes.mjs` la descarga a `fuentes/` antes de `dev` y `build`, y sin ella el build falla. No usarla como fuente de la web ni ofrecerla para elegir. Naranja solo en el logo.
 5. **Mis autos:** lista propia con botón eliminar (confirmación simple), marcar como vendido y editar (incluye agregar, quitar y reordenar fotos).
 6. **Concesionarios:** solicitud desde el modal, insignia en tarjetas, ficha y perfil, y tasa de cierre histórica en la ficha y en el perfil. Reglas en la sección 6.
 
@@ -175,9 +176,9 @@ Anuncios pagos, suscripciones de concesionarios, servicios financieros, chat int
 | Bloque | Qué cambia en el sitio | De dónde se toma |
 |---|---|---|
 | Privacidad del WhatsApp | El número deja de ser legible sin sesión por la API (migración 009) | Revisión de `001_endurecer.sql` |
-| Kit de venta | Desde la pantalla de éxito al publicar, Mis autos y la ficha propia: historia, post, texto, compartir y calculadora de ahorro | Lo que hace un consignador en Instagram |
+| Kit de venta | Desde la pantalla de éxito al publicar, Mis autos y la ficha propia: vista previa, historia, enlace y post (`KitAcciones`, igual en los dos sitios); sin calculadora | Lo que hace un consignador en Instagram |
 | Perfil de vendedor | Tarjeta en la ficha para todos, vista `/vendedores/[id]` con sus autos activos, aviso de compra segura, etiquetas "Nuevo" y "Único dueño" (migración 010) | Ficha de FullCarro |
-| Comparador (beta) | Sección `/comparar`: hasta 3 carros en ranuras que se llenan desde favoritos o búsqueda, primero lo que cambia y lo igual plegado, datos del vendedor y enlace compartible; barra inferior de 4 ítems | §4 de este archivo |
+| Comparador (beta) | Sección `/comparar`: hasta 3 carros en ranuras que se llenan desde favoritos o búsqueda, primero lo que cambia y lo igual plegado, datos del vendedor con sello verde si KARRO lo verificó, cierre "¿Cuál vas a ver primero?" y enlace compartible; barra inferior de 4 ítems | §4 de este archivo |
 
 **Reemplaza a §4.3:** no hay botón "Comparar" en cada tarjeta; la selección se hace dentro de la sección.
 

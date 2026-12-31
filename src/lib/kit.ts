@@ -1,4 +1,6 @@
+import { TRANSMISIONES } from "@/lib/constants";
 import { urlImagen } from "@/lib/utils";
+import type { Vehiculo } from "@/types/vehiculo";
 
 /** Lógica pura del kit de venta, de la tarjeta del enlace y de las etiquetas de un anuncio. */
 export type Anuncio = { marca: string; modelo: string; anio: number; precio_usd: number; km: number | null; ciudad: string };
@@ -59,10 +61,38 @@ export function tarjetaEnlace(
   );
 }
 
-/** Lo que se ahorra frente a la comisión que la persona escribe. null si no es un porcentaje válido. */
-export function ahorro(precio: number, comision: string): number | null {
-  const pct = Number(comision.trim().replace(",", "."));
-  return Number.isFinite(pct) && pct > 0 && pct <= 100 ? Math.round((precio * pct) / 100) : null;
+/** Ancho en em, redondeado hacia arriba con las medidas de Satoshi: lo que cabe aquí, cabe en la imagen. */
+export function anchoEm(texto: string): number {
+  return Array.from(texto).reduce((total, c) => {
+    if (/[ ilj.,'’1]/.test(c)) return total + 0.36;
+    if (/[a-z]/.test(c) && !/[mw]/.test(c)) return total + 0.62;
+    return total + (/[\p{Lu}\d$]/u.test(c) && !/[MW]/.test(c) ? 0.75 : 1.02);
+  }, 0);
+}
+
+/** "Marca Modelo 2009" en una línea. Si no cabe se corta el modelo: el año siempre se lee. */
+export function nombreCorto(a: Pick<Anuncio, "marca" | "modelo" | "anio">, maxEm: number): string {
+  const nombre = `${a.marca} ${a.modelo}`.replace(/\s+/g, " ").trim();
+  if (anchoEm(`${nombre} ${a.anio}`) <= maxEm) return `${nombre} ${a.anio}`;
+  const letras = Array.from(nombre);
+  while (letras.length > 0 && anchoEm(`${letras.join("")}… ${a.anio}`) > maxEm) letras.pop();
+  return `${letras.join("").trimEnd()}… ${a.anio}`;
+}
+
+/** Tamaño de letra del precio: el ideal, o el mayor que quepa en el ancho. */
+export function tamanoPrecio(precio: number, ideal: number, ancho: number): number {
+  return Math.min(ideal, Math.floor(ancho / anchoEm(`$${numero(precio)}`)));
+}
+
+/** Datos al pie de la imagen. Uno que falta no deja hueco: los demás ocupan su lugar. */
+export function columnasHistoria(
+  a: Pick<Vehiculo, "km" | "transmision" | "ciudad">
+): { etiqueta: string; valor: string }[] {
+  return [
+    { etiqueta: "Kilómetros", valor: a.km !== null ? numero(a.km) : "" },
+    { etiqueta: "Caja", valor: TRANSMISIONES.find((t) => t.value === a.transmision)?.label ?? "" },
+    { etiqueta: "Ciudad", valor: a.ciudad.trim() },
+  ].filter((c) => c.valor);
 }
 
 const SIETE_DIAS = 7 * 24 * 60 * 60 * 1000;
