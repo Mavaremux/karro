@@ -28,6 +28,8 @@ export type DetalleAuto = {
   transmision: string | null;
   detalles: string | null;
   vendedor: string | null;
+  /** Concesionario aprobado por KARRO: se muestra como sello, no como texto. */
+  verificado: boolean;
   vendedorHref: string | null;
   desde: string | null;
   activos: string | null;
@@ -59,9 +61,8 @@ export function crearVista(a: AutoComparado, vendedor: Vendedor | null, concesio
       llaves: etiqueta(LLAVES_OPCIONES, a.llaves),
       transmision: etiqueta(TRANSMISIONES, a.transmision),
       detalles: CONDICION_TAGS.filter((t) => a.condicion_tags.includes(t.value)).map((t) => t.label).join(", ") || null,
-      vendedor: concesionario
-        ? `${nombre} (${concesionario.verificado ? "concesionario verificado" : "concesionario"})`
-        : nombre,
+      vendedor: concesionario && !concesionario.verificado ? `${nombre} (concesionario)` : nombre,
+      verificado: concesionario?.verificado ?? false,
       vendedorHref: vendedor && `/vendedores/${vendedor.id}`,
       desde: vendedor && mesAnio(vendedor.miembro_desde),
       activos: vendedor && String(vendedor.activos),

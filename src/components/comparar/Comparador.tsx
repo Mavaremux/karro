@@ -9,6 +9,7 @@ import { Modal } from "@/components/ui/Modal";
 import { guardarSeleccion, leerSeleccion } from "@/lib/comparar";
 import { alternarSeleccion, MAX_COMPARAR, nombresUnicos } from "@/lib/comparar-logica";
 import { cn, FOCO, formatearPrecio } from "@/lib/utils";
+import { Cierre } from "./Cierre";
 import { Diferencias } from "./Diferencias";
 import { HojaElegir } from "./HojaElegir";
 import type { AutoRanura, AutoVista } from "./vista";
@@ -206,12 +207,12 @@ export function Comparador({ autos: delServidor, faltan }: { autos: AutoVista[];
           >
             {autos.map((a, i) => (
               <li key={a.id} className="flex min-w-0 items-center gap-2">
-                <span className="relative h-8 w-8 shrink-0 overflow-hidden rounded-md bg-card-2 sm:w-11">
+                <span className="relative hidden h-8 w-11 shrink-0 overflow-hidden rounded-md bg-card-2 sm:block">
                   {a.foto && <Image src={a.foto} alt="" fill unoptimized className="object-cover" />}
                 </span>
                 <span className="min-w-0 leading-tight">
                   <span className="block truncate text-xs text-mute">{nombres[i]}</span>
-                  <span className="block truncate text-sm font-bold text-fg tabular-nums">{formatearPrecio(a.precio_usd)}</span>
+                  <span className="block text-sm font-bold whitespace-nowrap text-fg tabular-nums">{formatearPrecio(a.precio_usd)}</span>
                 </span>
               </li>
             ))}
@@ -234,7 +235,7 @@ export function Comparador({ autos: delServidor, faltan }: { autos: AutoVista[];
                   <Car size={24} className="text-mute" aria-hidden="true" />
                 )}
               </span>
-              <span className="mt-2 line-clamp-2 text-sm leading-snug break-words text-fg">{nombres[i]}</span>
+              <span className="mt-2 line-clamp-2 text-sm leading-snug text-ellipsis text-fg">{nombres[i]}</span>
               <span className="mt-auto pt-0.5 text-base font-bold text-fg tabular-nums sm:text-lg">{formatearPrecio(a.precio_usd)}</span>
             </Link>
             <button
@@ -275,8 +276,9 @@ export function Comparador({ autos: delServidor, faltan }: { autos: AutoVista[];
       )}
 
       {autos.length >= 2 && (
-        <div data-pieza="filas" aria-busy={pendiente} className="mt-2">
+        <div data-pieza="filas" aria-busy={pendiente} className="mt-2 flex flex-col gap-8">
           <Diferencias autos={autos} rejilla={rejilla} />
+          <Cierre autos={autos} nombres={nombres} rejilla={rejilla} />
         </div>
       )}
 

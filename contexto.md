@@ -178,7 +178,7 @@ Anuncios pagos, suscripciones de concesionarios, servicios financieros, chat int
 | Privacidad del WhatsApp | El número deja de ser legible sin sesión por la API (migración 009) | Revisión de `001_endurecer.sql` |
 | Kit de venta | Desde la pantalla de éxito al publicar, Mis autos y la ficha propia: vista previa, historia, enlace y post (`KitAcciones`, igual en los dos sitios); sin calculadora | Lo que hace un consignador en Instagram |
 | Perfil de vendedor | Tarjeta en la ficha para todos, vista `/vendedores/[id]` con sus autos activos, aviso de compra segura, etiquetas "Nuevo" y "Único dueño" (migración 010) | Ficha de FullCarro |
-| Comparador (beta) | Sección `/comparar`: hasta 3 carros en ranuras que se llenan desde favoritos o búsqueda, primero lo que cambia y lo igual plegado, datos del vendedor y enlace compartible; barra inferior de 4 ítems | §4 de este archivo |
+| Comparador (beta) | Sección `/comparar`: hasta 3 carros en ranuras que se llenan desde favoritos o búsqueda, primero lo que cambia y lo igual plegado, datos del vendedor con sello verde si KARRO lo verificó, cierre "¿Cuál vas a ver primero?" y enlace compartible; barra inferior de 4 ítems | §4 de este archivo |
 
 **Reemplaza a §4.3:** no hay botón "Comparar" en cada tarjeta; la selección se hace dentro de la sección.
 

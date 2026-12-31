@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 import { Check, ChevronDown } from "lucide-react";
 import { distancias, mejores, nombresUnicos, resumen, separarFilas } from "@/lib/comparar-logica";
 import { cn, FOCO, formatearPrecio } from "@/lib/utils";
+import { SelloVerificado } from "./SelloVerificado";
 import type { AutoVista, DetalleAuto } from "./vista";
 
 const numero = (n: number) => new Intl.NumberFormat("en-US").format(n);
@@ -19,6 +20,7 @@ type Fila = {
   frase: (valor: string) => string;
   numeros?: { gana: boolean[]; distancia: (string | null)[] };
   enlaces?: (string | null)[];
+  verificados?: boolean[];
 };
 
 function filaNumero(
@@ -42,7 +44,7 @@ function filaNumero(
 }
 
 function crearFilas(autos: (AutoVista & { detalle: DetalleAuto })[]): Fila[] {
-  const texto = (nombre: string, campo: Exclude<keyof DetalleAuto, "km">, frase: Fila["frase"]): Fila => {
+  const texto = (nombre: string, campo: Exclude<keyof DetalleAuto, "km" | "verificado">, frase: Fila["frase"]): Fila => {
     const valores = autos.map((a) => a.detalle[campo]);
     return { nombre, claves: valores, valores, frase };
   };
@@ -64,6 +66,7 @@ function crearFilas(autos: (AutoVista & { detalle: DetalleAuto })[]): Fila[] {
       // Dos particulares sin nombre se leen igual, pero son personas distintas.
       claves: autos.map((a) => a.detalle.vendedorHref ?? a.detalle.vendedor),
       enlaces,
+      verificados: autos.map((a) => a.detalle.verificado),
     },
     texto("En KARRO desde", "desde", (v) => `en KARRO desde ${v}`),
     texto("Autos activos", "activos", (v) => `${v} ${v === "1" ? "auto activo" : "autos activos"}`),
@@ -173,22 +176,32 @@ function Valor({ fila, c }: { fila: Fila; c: number }) {
   if (valor === null) return <span className="text-sm text-mute">Sin dato</span>;
 
   const enlace = fila.enlaces?.[c];
+  const sello = fila.verificados?.[c] && <SelloVerificado />;
   if (enlace)
     return (
       <Link
         href={enlace}
         className={cn("inline-flex min-h-[44px] max-w-full scroll-mt-36 items-center rounded-lg text-sm text-fg underline underline-offset-4", FOCO)}
       >
-        <span className="min-w-0 break-words">{valor}</span>
+        <span className="min-w-0 overflow-hidden text-ellipsis">
+          {valor}
+          {sello}
+        </span>
       </Link>
     );
-  if (!fila.numeros) return <span className="text-sm break-words text-fg">{valor}</span>;
+  if (!fila.numeros)
+    return (
+      <span className="text-sm break-words text-fg">
+        {valor}
+        {sello}
+      </span>
+    );
 
   const gana = fila.numeros.gana[c];
   const distancia = fila.numeros.distancia[c];
   return (
     <>
-      <span className={cn("block text-lg leading-tight font-bold tabular-nums sm:text-2xl", gana ? "text-good" : "text-fg")}>
+      <span className={cn("block text-base leading-tight font-bold tabular-nums min-[400px]:text-lg sm:text-2xl", gana ? "text-good" : "text-fg")}>
         {valor}
         {gana && (
           <>
